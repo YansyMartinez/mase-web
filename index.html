@@ -208,6 +208,7 @@ details.r[open] summary .plus{transform:rotate(45deg)}
 .pdays{font-weight:700}.pprice{font-family:'Lilita One';font-size:1.6rem;color:var(--blue)}
 .pbtn{font:inherit;font-weight:700;border:2px dashed #9aa3c7;background:#f3f4fa;color:#666;border-radius:999px;padding:10px 14px}
 .pbody .addpromo{justify-self:start}
+.contnote{display:block;margin-top:6px;font-size:.8rem;color:#b8460b;font-weight:600}.contline{display:block;color:#b8460b!important}
 .promo-rem{background:#fff1c2;border:2px solid var(--yellow);border-radius:12px;padding:8px 10px;margin-bottom:8px}.promo-rem.soft{background:#eef3ff;border-color:#cfd6ea}
 .upsell:empty{display:none}.upsell{margin:10px 18px 0;padding:10px 12px;background:#fff6d6;border:2px dashed var(--yellow);border-radius:14px;font-size:.9rem}.upsell p{margin:0 0 8px}.upbtns{display:flex;gap:8px;flex-wrap:wrap}
 .seebeb{font:inherit;font-weight:700;cursor:pointer;border:3px solid var(--blue);background:#fff;color:var(--blue);border-radius:999px;padding:8px 14px}
@@ -461,13 +462,14 @@ const SALSAS=[
 const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const OPTS=[["Sola",0],["Con papas",3500],["En combo",7500]];
 const TERMS=["Término medio","Tres cuartos","Bien hecha"],TERM_ITEMS=["Solomo","Churrasco"];
-const CONT_CAT="Carnes y ensaladas",CONT_PRICE=2000;
+const CONT_CAT="Carnes y ensaladas",CONT_PRICE=2000,CONT_ITEMS=["Solomo","Churrasco","Pechuga a la plancha"]; /* contenedor solo a domicilio */
 const REST=[6.23838,-75.55525]; /* Calle 45 # 31-13 */
 const TARIFAS=[[500,2000],[1000,4000],[2000,6000],[3000,8000],[5000,12000],[5500,13000]];
 function addMenuHTML(cat,j){
   const sel=cat==="Hamburguesas"?`<select class="opt" aria-label="Acompañamiento">${OPTS.map(([o,x],k)=>`<option value="${k}">${o}${x?` (+$${fmt(x)})`:""}</option>`).join("")}</select>`:"";
   const term=TERM_ITEMS.includes(MENU[cat][j][0])?`<select class="term" aria-label="Término de la carne"><option value="">¿Término?</option>${TERMS.map(t=>`<option>${t}</option>`).join("")}</select>`:"";
-  return `<div class="addrow">${sel}${term}<button class="add" data-c="${esc(cat)}" data-j="${j}">+ Agregar</button></div>`;
+  const cn=CONT_ITEMS.includes(MENU[cat][j][0])?`<small class="contnote">+ $${fmt(CONT_PRICE)} de contenedor si es a domicilio</small>`:"";
+  return `${cn}<div class="addrow">${sel}${term}<button class="add" data-c="${esc(cat)}" data-j="${j}">+ Agregar</button></div>`;
 }
 const tabs=document.getElementById("tabs"),panels=document.getElementById("panels");
 Object.keys(MENU).forEach((cat,i)=>{
@@ -489,7 +491,7 @@ function fmt(n){return n.toLocaleString("es-CO")}
 let cart=[];
 try{cart=JSON.parse(localStorage.getItem("mase_cart")||"[]")}catch(e){cart=[]}
 function save(){try{localStorage.setItem("mase_cart",JSON.stringify(cart))}catch(e){}}
-function addItem(it){const f=cart.find(x=>x.id===it.id);if(f)f.q++;else cart.push({...it,q:1});save();renderCart();toast("Agregado: "+it.name)}
+function addItem(it){const f=cart.find(x=>x.id===it.id);if(f)f.q++;else cart.push({...it,q:1});save();renderCart();toast("Agregado: "+it.name+(it.cont&&drawer.querySelector("#cMode").value==="Domicilio"?` (+ contenedor $${fmt(CONT_PRICE)})`:""))}
 document.addEventListener("click",e=>{
   const b=e.target.closest(".add");if(!b)return;
   if(b.dataset.s!==undefined){const [k,n,,, ,sizes]=SALSAS[+b.dataset.s];const [sz,p]=sizes[+b.dataset.z];
@@ -497,7 +499,7 @@ document.addEventListener("click",e=>{
   else{const cat=b.dataset.c,j=+b.dataset.j;const [n,pr]=MENU[cat][j];const sel=b.parentElement.querySelector(".opt");const k=sel?+sel.value:0;
     const tm=b.parentElement.querySelector(".term");if(tm&&!tm.value){tm.focus();tm.classList.add("need");toast("Escoge el término de la carne");return}
     const tv=tm?tm.value:"";if(tm)tm.classList.remove("need");
-    const [o,x]=OPTS[k];addItem({id:`m${cat}-${j}-${k}-${tv}`,g:"r",c:cat,cont:cat===CONT_CAT,name:n+(sel?` (${o.toLowerCase()})`:"")+(tv?` (${tv.toLowerCase()})`:""),price:num(pr)+(sel?x:0)});}
+    const [o,x]=OPTS[k];addItem({id:`m${cat}-${j}-${k}-${tv}`,g:"r",c:cat,cont:CONT_ITEMS.includes(n),name:n+(sel?` (${o.toLowerCase()})`:"")+(tv?` (${tv.toLowerCase()})`:""),price:num(pr)+(sel?x:0)});}
 });
 const cartBtn=document.createElement("button");cartBtn.className="cartbtn";cartBtn.setAttribute("aria-label","Ver mi pedido");
 const drawer=document.createElement("aside");drawer.className="drawer";drawer.setAttribute("aria-label","Mi pedido");
@@ -520,7 +522,7 @@ drawer.innerHTML=`<div class="dhead"><h3>Mi pedido</h3><button class="x" aria-la
  </div>
  <div class="tots">
   <div class="tot"><span>Subtotal</span><b class="sub">$0</b></div>
-  <div class="tot sm cont-row"><span>Contenedores carnes y ensaladas</span><b class="cont">$0</b></div>
+  <div class="tot sm cont-row"><span>Contenedores carnes (domicilio)</span><b class="cont">$0</b></div>
   <div class="tot sm emp-row"><span>Empaques 2x1</span><b class="emp">$0</b></div>
   <div class="tot sm dom-row"><span>Domicilio</span><b class="dom">Por calcular</b></div>
   <div class="tot big"><span>Total</span><b class="total">$0</b></div>
@@ -623,7 +625,7 @@ function renderCart(){
   if(geo&&!renderCart.busy){renderCart.busy=1;const g=geo;setGeo(g.ll,g.src,g.metro);renderCart.busy=0;return}
   const n=cart.reduce((a,x)=>a+x.q,0),t=cart.reduce((a,x)=>a+x.q*x.price,0);
   cartBtn.innerHTML=`🛒 Mi pedido <span>${n}</span>`;cartBtn.style.display=n?"":"none";
-  const grp=(g,title)=>{const xs=cart.filter(x=>x.g===g);return xs.length?`<div class="gt">${title}</div>`+xs.map(x=>`<div class="ln"><div><b>${esc(x.name)}</b><small>$${fmt(x.price)} c/u</small></div><div class="qty"><button data-a="-" data-id="${esc(x.id)}" aria-label="Quitar uno">−</button><span>${x.q}</span><button data-a="+" data-id="${esc(x.id)}" aria-label="Agregar uno">+</button></div><b class="lt">$${fmt(x.q*x.price)}</b></div>`).join(""):""};
+  const grp=(g,title)=>{const xs=cart.filter(x=>x.g===g);return xs.length?`<div class="gt">${title}</div>`+xs.map(x=>`<div class="ln"><div><b>${esc(x.name)}</b><small>$${fmt(x.price)} c/u</small>${x.cont&&drawer.querySelector("#cMode").value==="Domicilio"?`<small class="contline">+ contenedor $${fmt(CONT_PRICE)} c/u</small>`:""}</div><div class="qty"><button data-a="-" data-id="${esc(x.id)}" aria-label="Quitar uno">−</button><span>${x.q}</span><button data-a="+" data-id="${esc(x.id)}" aria-label="Agregar uno">+</button></div><b class="lt">$${fmt(x.q*x.price)}</b></div>`).join(""):""};
   dlist.innerHTML=n?grp("r","Restaurante 🍔")+grp("s","Salsas artesanales 🫙"):`<p class="empty">Tu pedido está vacío. Agrega platos de la carta o salsas.</p>`;
   const food=cart.some(x=>x.g==="r"),hasAros=cart.some(x=>/^Aros de cebolla/.test(x.name)),hasBeb=cart.some(x=>x.c==="Bebidas");
   const up=drawer.querySelector(".upsell");
@@ -658,7 +660,7 @@ drawer.querySelector(".send").onclick=()=>{
   if(sl.length)m+=`\n\n*Salsas*\n${lines(sl)}`;
   const T=totals();
   m+=`\n\nSubtotal: $${fmt(T.sub)}`;
-  if(T.nc)m+=`\nContenedores (carnes y ensaladas): ${T.nc} x $${fmt(CONT_PRICE)} = $${fmt(T.cont)}`;
+  if(T.nc)m+=`\nContenedores (carnes): ${T.nc} x $${fmt(CONT_PRICE)} = $${fmt(T.cont)}`;
   if(T.ne)m+=`\nEmpaques 2x1: ${T.ne} x $${fmt(EMP_PRICE)} = $${fmt(T.emp)}`;
   if(T.deliv)m+=geo&&geo.fee!=null?`\nDomicilio (${(geo.m/1000).toFixed(2).replace(".",",")} km): $${fmt(geo.fee)}`:`\nEnvío de salsas: por confirmar${geo?` (${(geo.m/1000).toFixed(2).replace(".",",")} km)`:""}`;
   m+=`\n*Total: $${fmt(T.total)}${T.feeKnown?"":" + domicilio"}*`;
