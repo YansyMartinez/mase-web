@@ -173,6 +173,11 @@ details.r[open] summary .plus{transform:rotate(45deg)}
 .tot{display:flex;justify-content:space-between;font-size:1.15rem}.hint{font-size:.78rem;color:#555;margin:0}
 .send{font:inherit;font-weight:700;background:#25D366;color:#fff;border:0;border-radius:999px;padding:12px;cursor:pointer}
 .clear{font:inherit;background:none;border:0;color:#888;text-decoration:underline;cursor:pointer}
+.term{font:inherit;border:2px solid var(--blue);border-radius:999px;padding:7px 10px;background:#fff;color:var(--blue)}.term.need{border-color:#d9480f;box-shadow:0 0 0 3px #ffd8c2}
+.dfoot{max-height:62vh;overflow:auto}.dfoot input,.dfoot select{width:100%;box-sizing:border-box;min-width:0}.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.two>*{min-width:0}.addr{display:grid;gap:8px}
+.geo{display:flex;gap:8px;flex-wrap:wrap}.geo button{font:inherit;font-weight:700;font-size:.85rem;border:2px solid var(--blue);border-radius:999px;padding:7px 12px;background:#fff;color:var(--blue);cursor:pointer}.geo .calc{background:var(--yellow)}
+.geomsg{margin:0;font-size:.85rem}.geomsg.ok{color:#1b7f3b;font-weight:700}.geomsg.err{color:#b8460b}
+.tots{display:grid;gap:4px;border-top:1px dashed #d8d2c4;padding-top:8px}.tot.sm{font-size:.9rem;color:#444}.tot.big{font-size:1.25rem;color:var(--blue)}
 .toast{position:fixed;left:50%;bottom:84px;transform:translate(-50%,20px);background:var(--blue);color:#fff;padding:10px 16px;border-radius:999px;z-index:50;opacity:0;transition:.2s;font-weight:700;pointer-events:none}.toast.on{opacity:1;transform:translate(-50%,0)}
 .hours{margin-top:16px;background:#fff;border:4px solid var(--yellow);border-radius:24px;padding:20px 24px;box-shadow:0 0 0 3px var(--blue)}
 .hours ul{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
@@ -408,9 +413,14 @@ const SALSAS=[
 ];
 const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const OPTS=[["Sola",0],["Con papas",3500],["En combo",7500]];
+const TERMS=["Término medio","Tres cuartos","Bien hecha"],TERM_ITEMS=["Solomo","Churrasco"];
+const CONT_CAT="Carnes y ensaladas",CONT_PRICE=2000;
+const REST=[6.23838,-75.55525]; /* Calle 45 # 31-13 */
+const TARIFAS=[[500,2000],[1000,4000],[2000,6000],[3000,8000],[5000,12000],[5500,13000]];
 function addMenuHTML(cat,j){
   const sel=cat==="Hamburguesas"?`<select class="opt" aria-label="Acompañamiento">${OPTS.map(([o,x],k)=>`<option value="${k}">${o}${x?` (+$${fmt(x)})`:""}</option>`).join("")}</select>`:"";
-  return `<div class="addrow">${sel}<button class="add" data-c="${esc(cat)}" data-j="${j}">+ Agregar</button></div>`;
+  const term=TERM_ITEMS.includes(MENU[cat][j][0])?`<select class="term" aria-label="Término de la carne"><option value="">¿Término?</option>${TERMS.map(t=>`<option>${t}</option>`).join("")}</select>`:"";
+  return `<div class="addrow">${sel}${term}<button class="add" data-c="${esc(cat)}" data-j="${j}">+ Agregar</button></div>`;
 }
 const tabs=document.getElementById("tabs"),panels=document.getElementById("panels");
 Object.keys(MENU).forEach((cat,i)=>{
@@ -432,13 +442,15 @@ function fmt(n){return n.toLocaleString("es-CO")}
 let cart=[];
 try{cart=JSON.parse(localStorage.getItem("mase_cart")||"[]")}catch(e){cart=[]}
 function save(){try{localStorage.setItem("mase_cart",JSON.stringify(cart))}catch(e){}}
-function addItem(it){const f=cart.find(x=>x.id===it.id);if(f)f.q++;else cart.push({...it,q:1});save();renderCart();toast(it.name)}
+function addItem(it){const f=cart.find(x=>x.id===it.id);if(f)f.q++;else cart.push({...it,q:1});save();renderCart();toast("Agregado: "+it.name)}
 document.addEventListener("click",e=>{
   const b=e.target.closest(".add");if(!b)return;
   if(b.dataset.s!==undefined){const [k,n,,, ,sizes]=SALSAS[+b.dataset.s];const [sz,p]=sizes[+b.dataset.z];
     addItem({id:`s${b.dataset.s}-${b.dataset.z}`,g:"s",name:`${n} ${sz}`,price:num(p)});}
   else{const cat=b.dataset.c,j=+b.dataset.j;const [n,pr]=MENU[cat][j];const sel=b.parentElement.querySelector(".opt");const k=sel?+sel.value:0;
-    const [o,x]=OPTS[k];addItem({id:`m${cat}-${j}-${k}`,g:"r",name:n+(sel?` (${o.toLowerCase()})`:""),price:num(pr)+(sel?x:0)});}
+    const tm=b.parentElement.querySelector(".term");if(tm&&!tm.value){tm.focus();tm.classList.add("need");toast("Escoge el término de la carne");return}
+    const tv=tm?tm.value:"";if(tm)tm.classList.remove("need");
+    const [o,x]=OPTS[k];addItem({id:`m${cat}-${j}-${k}-${tv}`,g:"r",cont:cat===CONT_CAT,name:n+(sel?` (${o.toLowerCase()})`:"")+(tv?` (${tv.toLowerCase()})`:""),price:num(pr)+(sel?x:0)});}
 });
 const cartBtn=document.createElement("button");cartBtn.className="cartbtn";cartBtn.setAttribute("aria-label","Ver mi pedido");
 const drawer=document.createElement("aside");drawer.className="drawer";drawer.setAttribute("aria-label","Mi pedido");
@@ -447,11 +459,23 @@ document.body.append(cartBtn,shade,drawer);
 drawer.innerHTML=`<div class="dhead"><h3>Mi pedido</h3><button class="x" aria-label="Cerrar">✕</button></div>
 <div class="dlist"></div>
 <div class="dfoot">
- <div class="tot"><span>Subtotal</span><b class="sub">$0</b></div>
- <p class="hint">El valor del domicilio te lo confirmamos por WhatsApp según tu dirección. Las salsas se entregan en Medellín y el área metropolitana entre 3 y 5 días.</p>
  <label>Nombre<input id="cName" autocomplete="name"></label>
  <label>Entrega<select id="cMode"><option>Domicilio</option><option>Recoger en el restaurante</option></select></label>
- <label class="addr">Dirección y barrio<input id="cAddr" autocomplete="street-address"></label>
+ <div class="addr">
+  <label>Dirección<input id="cAddr" autocomplete="street-address" placeholder="Ej.: Calle 45 # 31-13"></label>
+  <div class="two"><label>Municipio<select id="cCity"><option>Medellín</option><option>Envigado</option><option>Itagüí</option><option>Bello</option><option>Sabaneta</option><option>La Estrella</option><option>Copacabana</option><option>Caldas</option></select></label>
+  <label>Barrio<input id="cHood" placeholder="Ej.: Buenos Aires"></label></div>
+  <label>Apto, torre o referencia (opcional)<input id="cRef"></label>
+  <div class="geo"><button type="button" class="calc">Calcular domicilio</button><button type="button" class="gps">📍 Usar mi ubicación</button></div>
+  <p class="geomsg"></p>
+ </div>
+ <div class="tots">
+  <div class="tot"><span>Subtotal</span><b class="sub">$0</b></div>
+  <div class="tot sm cont-row"><span>Contenedores carnes y ensaladas</span><b class="cont">$0</b></div>
+  <div class="tot sm dom-row"><span>Domicilio</span><b class="dom">Por calcular</b></div>
+  <div class="tot big"><span>Total</span><b class="total">$0</b></div>
+ </div>
+ <p class="hint">Las salsas se entregan en Medellín y el área metropolitana entre 3 y 5 días. El domicilio se calcula en línea recta desde el restaurante; si algo no cuadra, te lo confirmamos por WhatsApp.</p>
  <label>Notas (opcional)<input id="cNote" placeholder="Ej.: sin cebolla, salsa aparte"></label>
  <button class="send">Enviar pedido por WhatsApp</button>
  <button class="clear">Vaciar pedido</button>
@@ -460,7 +484,45 @@ const dlist=drawer.querySelector(".dlist");
 function openCart(){drawer.classList.add("on");shade.classList.add("on")}
 function closeCart(){drawer.classList.remove("on");shade.classList.remove("on")}
 cartBtn.onclick=openCart;shade.onclick=closeCart;drawer.querySelector(".x").onclick=closeCart;
-drawer.querySelector("#cMode").onchange=e=>{drawer.querySelector(".addr").style.display=e.target.value==="Domicilio"?"":"none"};
+drawer.querySelector("#cMode").onchange=e=>{drawer.querySelector(".addr").style.display=e.target.value==="Domicilio"?"":"none";renderCart()};
+/* ---------- Domicilio ---------- */
+let geo=null; /* {ll:[lat,lng], m:metros, fee:valor|null, src} */
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));let lastQ=0;
+async function nomi(q){await sleep(Math.max(0,lastQ+1100-Date.now()));lastQ=Date.now();
+  const r=await fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=40&polygon_geojson=1&countrycodes=co&viewbox=-75.75,6.45,-75.30,6.05&bounded=1&q="+encodeURIComponent(q));return r.ok?r.json():[]}
+function gpts(arr){const o=[];for(const x of arr){const g=x.geojson;if(!g)continue;if(g.type==="Point")o.push(g.coordinates);else if(g.type==="LineString")o.push(...g.coordinates);else if(g.type==="MultiLineString")g.coordinates.forEach(l=>o.push(...l))}return o}
+function dist(a,b){const k=Math.PI/180,dp=(b[0]-a[0])*k,dl=(b[1]-a[1])*k;return 6371000*Math.hypot(dl*Math.cos((a[0]+b[0])/2*k),dp)} /* [lat,lng] */
+const VT={calle:/^(calle|cll|cl|clle)$/,carrera:/^(carrera|cra|kra|kr|cr|crr|carr)$/,diagonal:/^(diagonal|dg|diag)$/,transversal:/^(transversal|tv|tr|trans|transv)$/,circular:/^(circular|cq|cir|circ)$/};
+const VCAP={calle:"Calle",carrera:"Carrera",diagonal:"Diagonal",transversal:"Transversal",circular:"Circular"};
+const VPERP={calle:["carrera","transversal"],diagonal:["carrera","transversal"],carrera:["calle","diagonal"],transversal:["calle","diagonal"],circular:["carrera","calle","circular"]};
+function parseAddr(s){const m=s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").match(/^\s*([a-z]+)\.?\s*(\d+)\s*([a-z])?\s*(?:bis)?\s*(?:sur)?\s*(?:#|n[o°º]?\.?|num(?:ero)?\.?)?\s*(\d+)\s*([a-z])?/);
+  if(!m)return null;const t=Object.keys(VT).find(k=>VT[k].test(m[1]));return t?{t,n:m[2]+(m[3]||"").toUpperCase(),c:m[4]+(m[5]||"").toUpperCase()}:null}
+const vars=n=>/[A-Z]$/.test(n)?[n,n.slice(0,-1)+" "+n.slice(-1)]:[n,n+"A"];
+const named=(r,t)=>r.filter(x=>x.name&&x.name.toLowerCase().startsWith(VCAP[t].toLowerCase()));
+async function byCross(addr,city){const p=parseAddr(addr);if(!p)return null;
+  let via=[];for(const v of vars(p.n)){via=gpts(named(await nomi(`${VCAP[p.t]} ${v}, ${city}`),p.t));if(via.length)break}
+  if(!via.length)return null;
+  for(const t of VPERP[p.t])for(const v of vars(p.c)){const cr=gpts(named(await nomi(`${VCAP[t]} ${v}, ${city}`),t));
+    let best=[1e9];for(const a of via)for(const b of cr){const d=dist([a[1],a[0]],[b[1],b[0]]);if(d<best[0])best=[d,a,b]}
+    if(best[0]<60)return [(best[1][1]+best[2][1])/2,(best[1][0]+best[2][0])/2]}
+  return null}
+async function byHood(h,city){if(!h)return null;const r=await nomi(`${h}, ${city}`);const x=r.find(x=>/suburb|neighbourhood|quarter|residential|administrative/.test(x.type||x.addresstype||""))||r[0];return x?[+x.lat,+x.lon]:null}
+function setGeo(ll,src){const m=dist(REST,ll);const t=TARIFAS.find(([r])=>m<=r);geo={ll,m,fee:t?t[1]:null,src};
+  const gm=drawer.querySelector(".geomsg");gm.className="geomsg ok";
+  gm.textContent=t?`📍 A ${(m/1000).toFixed(1)} km del restaurante: domicilio $${fmt(t[1])}`:`📍 A ${(m/1000).toFixed(1)} km: fuera de nuestra zona de cobertura. Te confirmamos el valor por WhatsApp.`;renderCart()}
+drawer.querySelector(".calc").onclick=async()=>{const gm=drawer.querySelector(".geomsg");const a=drawer.querySelector("#cAddr").value.trim(),city=drawer.querySelector("#cCity").value,h=drawer.querySelector("#cHood").value.trim();
+  if(!a&&!h){gm.className="geomsg err";gm.textContent="Escribe tu dirección (y tu barrio, si puedes).";return}
+  gm.className="geomsg";gm.textContent="Calculando…";geo=null;renderCart();
+  try{let ll=a?await byCross(a,city):null,src="dirección";if(!ll){ll=await byHood(h,city);src="barrio"}
+    if(ll)setGeo(ll,src);else{gm.className="geomsg err";gm.textContent="No pudimos ubicar la dirección. Escribe tu barrio o toca “Usar mi ubicación”; si no, te confirmamos el domicilio por WhatsApp."}}
+  catch(e){gm.className="geomsg err";gm.textContent="No pudimos calcular ahora. Te confirmamos el domicilio por WhatsApp."}};
+drawer.querySelector(".gps").onclick=()=>{const gm=drawer.querySelector(".geomsg");if(!navigator.geolocation){gm.textContent="Tu celular no permite compartir ubicación aquí.";return}
+  gm.className="geomsg";gm.textContent="Buscando tu ubicación…";
+  navigator.geolocation.getCurrentPosition(p=>setGeo([p.coords.latitude,p.coords.longitude],"GPS"),()=>{gm.className="geomsg err";gm.textContent="No pudimos obtener tu ubicación. Escribe tu dirección y toca “Calcular domicilio”."},{enableHighAccuracy:true,timeout:15000})};
+["#cAddr","#cCity","#cHood"].forEach(id=>drawer.querySelector(id).addEventListener("input",()=>{if(geo&&geo.src!=="GPS"){geo=null;drawer.querySelector(".geomsg").textContent="";renderCart()}}));
+function totals(){const deliv=drawer.querySelector("#cMode").value==="Domicilio";const sub=cart.reduce((a,x)=>a+x.q*x.price,0);
+  const nc=deliv?cart.filter(x=>x.cont).reduce((a,x)=>a+x.q,0):0;const cont=nc*CONT_PRICE;const fee=deliv&&geo&&geo.fee!=null?geo.fee:0;
+  return {deliv,sub,nc,cont,fee,feeKnown:!deliv||(geo&&geo.fee!=null),total:sub+cont+fee}}
 drawer.querySelector(".clear").onclick=()=>{cart=[];save();renderCart()};
 dlist.addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(!b)return;const it=cart.find(x=>x.id===b.dataset.id);if(!it)return;
   if(b.dataset.a==="+")it.q++;else it.q--; if(it.q<=0)cart=cart.filter(x=>x!==it);save();renderCart()});
@@ -469,10 +531,13 @@ function renderCart(){
   cartBtn.innerHTML=`🛒 Mi pedido <span>${n}</span>`;cartBtn.style.display=n?"":"none";
   const grp=(g,title)=>{const xs=cart.filter(x=>x.g===g);return xs.length?`<div class="gt">${title}</div>`+xs.map(x=>`<div class="ln"><div><b>${esc(x.name)}</b><small>$${fmt(x.price)} c/u</small></div><div class="qty"><button data-a="-" data-id="${esc(x.id)}" aria-label="Quitar uno">−</button><span>${x.q}</span><button data-a="+" data-id="${esc(x.id)}" aria-label="Agregar uno">+</button></div><b class="lt">$${fmt(x.q*x.price)}</b></div>`).join(""):""};
   dlist.innerHTML=n?grp("r","Restaurante 🍔")+grp("s","Salsas artesanales 🫙"):`<p class="empty">Tu pedido está vacío. Agrega platos de la carta o salsas.</p>`;
-  drawer.querySelector(".sub").textContent="$"+fmt(t);
+  const T=totals();drawer.querySelector(".sub").textContent="$"+fmt(T.sub);
+  drawer.querySelector(".cont-row").style.display=T.nc?"":"none";drawer.querySelector(".cont").textContent=`${T.nc} x $${fmt(CONT_PRICE)} = $${fmt(T.cont)}`;
+  drawer.querySelector(".dom-row").style.display=T.deliv?"":"none";drawer.querySelector(".dom").textContent=geo?(geo.fee!=null?"$"+fmt(geo.fee):"Por confirmar"):"Por calcular";
+  drawer.querySelector(".total").textContent="$"+fmt(T.total)+(T.feeKnown?"":" + domicilio");
 }
 let tt;function toast(name){let el=document.querySelector(".toast");if(!el){el=document.createElement("div");el.className="toast";document.body.append(el)}
-  el.textContent=`Agregado: ${name}`;el.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>el.classList.remove("on"),1800)}
+  el.textContent=name;el.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>el.classList.remove("on"),1800)}
 drawer.querySelector(".send").onclick=()=>{
   if(!cart.length)return;
   const r=cart.filter(x=>x.g==="r"),sl=cart.filter(x=>x.g==="s");
@@ -482,11 +547,15 @@ drawer.querySelector(".send").onclick=()=>{
   const lines=xs=>xs.map(x=>`• ${x.q} x ${x.name} — $${fmt(x.q*x.price)}`).join("\n");
   if(r.length)m+=`\n\n*Restaurante*\n${lines(r)}`;
   if(sl.length)m+=`\n\n*Salsas*\n${lines(sl)}`;
-  m+=`\n\n*Subtotal: $${fmt(cart.reduce((a,x)=>a+x.q*x.price,0))}*`;
-  if(mode==="Domicilio")m+=`\nDomicilio: por confirmar`;
+  const T=totals();
+  m+=`\n\nSubtotal: $${fmt(T.sub)}`;
+  if(T.nc)m+=`\nContenedores (carnes y ensaladas): ${T.nc} x $${fmt(CONT_PRICE)} = $${fmt(T.cont)}`;
+  if(T.deliv)m+=geo&&geo.fee!=null?`\nDomicilio (${(geo.m/1000).toFixed(1)} km): $${fmt(geo.fee)}`:`\nDomicilio: por confirmar`;
+  m+=`\n*Total: $${fmt(T.total)}${T.feeKnown?"":" + domicilio"}*`;
   if(v("#cName"))m+=`\n\nNombre: ${v("#cName")}`;
   m+=`\nEntrega: ${mode}`;
-  if(mode==="Domicilio"&&v("#cAddr"))m+=`\nDirección: ${v("#cAddr")}`;
+  if(mode==="Domicilio"){const ad=[v("#cAddr"),v("#cRef"),v("#cHood"),v("#cCity")].filter(Boolean).join(", ");if(ad)m+=`\nDirección: ${ad}`;
+    if(geo)m+=`\nUbicación${geo.src==="GPS"?" (GPS)":""}: https://maps.google.com/?q=${geo.ll[0].toFixed(6)},${geo.ll[1].toFixed(6)}`;}
   if(v("#cNote"))m+=`\nNotas: ${v("#cNote")}`;
   window.open("https://wa.me/573025480710?text="+encodeURIComponent(m),"_blank","noopener");
 };
