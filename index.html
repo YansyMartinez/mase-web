@@ -207,7 +207,7 @@ details.r[open] summary .plus{transform:rotate(45deg)}
 .ptag{position:absolute;top:-16px;right:14px;background:#d00000;color:#fff;font-weight:700;border-radius:999px;padding:4px 12px}
 .pdays{font-weight:700}.pprice{font-family:'Lilita One';font-size:1.6rem;color:var(--blue)}
 .pbtn{font:inherit;font-weight:700;border:2px dashed #9aa3c7;background:#f3f4fa;color:#666;border-radius:999px;padding:10px 14px}
-.pbody .addpromo{justify-self:start}.promopapas{font:inherit;border:2px solid var(--blue);border-radius:999px;padding:8px 10px;background:#fff;color:var(--blue);max-width:100%}
+.pbody .addpromo{justify-self:start}.promopapas{display:flex;flex-wrap:wrap;gap:6px;width:100%;min-width:0}.promopapas .pq{margin:0 0 2px;width:100%;font-weight:700;color:var(--blue);font-size:.9rem}.promopapas label{cursor:pointer}.promopapas input{position:absolute;opacity:0;width:1px;height:1px}.promopapas span{display:inline-block;border:2px solid var(--blue);border-radius:999px;padding:7px 12px;background:#fff;color:var(--blue);font-weight:700;font-size:.85rem;line-height:1.2}.promopapas input:checked+span{background:var(--blue);color:#fff}.promopapas input:focus-visible+span{outline:3px solid var(--yellow)}.pcard,.pbody{min-width:0}.pbody{grid-template-columns:minmax(0,1fr)}
 .pinfo{font-weight:700;color:var(--blue);background:#fff1c2;border:2px dashed var(--yellow);border-radius:999px;padding:8px 14px;justify-self:start}
 .contnote{display:block;margin-top:6px;font-size:.8rem;color:#b8460b;font-weight:600}.contline{display:block;color:#b8460b!important}
 .promo-rem{background:#fff1c2;border:2px solid var(--yellow);border-radius:12px;padding:8px 10px;margin-bottom:8px}.promo-rem.soft{background:#eef3ff;border-color:#cfd6ea}
@@ -634,7 +634,9 @@ function renderCart(){
    const pr=tp&&!cart.some(x=>x.promo===tp.dow)?`<div class="promo-rem">🔥 <b>¡Hoy es ${tp.day} de 2x1!</b> Dos ${(tp.label||tp.name).replace(/^Hamburguesa/,"Hamburguesas")} por solo $${fmt(PROMO_PRICE)}.<div class="upbtns">${papasSel()}<button class="addpromo" data-dow="${tp.dow}">+ Agregar 2x1</button></div></div>`
      +`<div class="promo-rem soft">🍟 Y si vienes al restaurante: hoy hay 2x1 en Papas Masé Crunch, solo para consumir en el punto de venta.</div>`
      :np?`<div class="promo-rem soft">📅 Este ${np.day} ${np.date} de diciembre: 2x1 en ${np.label||np.name} por $${fmt(PROMO_PRICE)}.</div>`:"";
-   if(pr)up.innerHTML=pr+up.innerHTML;}
+   const pc=cart.filter(x=>x.promo!=null),cap=pc.reduce((a,x)=>a+2*x.q,0),have=pc.reduce((a,x)=>a+x.q*(+x.id.split("-")[2]||0),0)+cart.filter(x=>x.id==="promo-papas").reduce((a,x)=>a+x.q,0);
+   const px=cap>have?`<div class="promo-rem">🍟 <b>¿Le agregas papas a tu 2x1?</b> $${fmt(PAPAS_EXTRA)} cada porción.<div class="upbtns"><button class="addpromo" data-dow="pextra">+ Agregar papas $${fmt(PAPAS_EXTRA)}</button></div></div>`:"";
+   if(pr||px)up.innerHTML=px+pr+up.innerHTML;}
   const T=totals();drawer.querySelector(".sub").textContent="$"+fmt(T.sub);
   drawer.querySelector(".emp-row").style.display=T.ne?"":"none";drawer.querySelector(".emp").textContent=`${T.ne} x $${fmt(EMP_PRICE)} = $${fmt(T.emp)}`;
   drawer.querySelector(".cont-row").style.display=T.nc?"":"none";drawer.querySelector(".cont").textContent=`${T.nc} x $${fmt(CONT_PRICE)} = $${fmt(T.cont)}`;
@@ -685,9 +687,9 @@ function bogNow(){const p=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Bog
 function promoToday(){const n=bogNow();return n.ym===PROMO_MONTH?PROMOS.find(p=>p.dow===n.dow)||null:null}
 function nextPromo(){const n=bogNow();if(n.ym!==PROMO_MONTH)return null;for(let i=1;i<=7;i++){const d=n.d+i;if(d>31)return null;const p=PROMOS.find(x=>x.dow===(n.dow+i)%7);if(p)return {...p,date:d}}return null}
 const PAPAS_EXTRA=OPTS.find(o=>o[0]==="Con papas")[1];
-function papasSel(){return `<select class="promopapas" aria-label="Papas para el 2x1"><option value="0">Sin papas</option><option value="1">Con papas para 1 (+$${fmt(PAPAS_EXTRA)})</option><option value="2">Con papas para las 2 (+$${fmt(PAPAS_EXTRA*2)})</option></select>`}
+let PSN=0;function papasSel(){const n="pp"+(++PSN),o=(v,t,c)=>`<label><input type="radio" name="${n}" value="${v}"${c?" checked":""}><span>${t}</span></label>`;return `<div class="promopapas" role="radiogroup" aria-label="Papas para el 2x1"><p class="pq">🍟 ¿Le agregas papas? ($${fmt(PAPAS_EXTRA)} c/u)</p>${o(0,"Sin papas",1)}${o(1,"+ Papas para 1")}${o(2,"+ Papas para las 2")}</div>`}
 function addPromo(dow,np=0){const p=PROMOS.find(x=>x.dow===+dow);if(p)addItem({id:"promo-"+p.dow+"-"+np,g:"r",c:"Promo",promo:p.dow,pk:2,name:`2x1 ${p.label||p.name} (${np==2?"con papas las 2":np==1?"con papas para 1":"sin papas"})`,price:PROMO_PRICE+np*PAPAS_EXTRA})}
-document.addEventListener("click",e=>{const b=e.target.closest(".addpromo");if(!b)return;const ps=b.parentElement.querySelector(".promopapas");if(b.dataset.dow==="papas")addPapas();else addPromo(b.dataset.dow,ps?+ps.value:0);if(b.closest(".pop")){closePop();openCart()}});
+document.addEventListener("click",e=>{const b=e.target.closest(".addpromo");if(!b)return;const ps=b.parentElement.querySelector(".promopapas");if(b.dataset.dow==="papas")addPapas();else if(b.dataset.dow==="pextra")addItem({id:"promo-papas",g:"r",c:"Promo",name:"Papas para el 2x1",price:PAPAS_EXTRA});else addPromo(b.dataset.dow,ps?+((ps.querySelector("input:checked")||{}).value||0):0);if(b.closest(".pop")){closePop();openCart()}});
 const pop=document.createElement("div");pop.className="pop";pop.setAttribute("role","dialog");pop.setAttribute("aria-label","Promoción 2x1");document.body.append(pop);
 function closePop(){pop.classList.remove("on");try{sessionStorage.setItem("mase_pop",bogNow().d)}catch(e){}}
 (function showPop(){const tp=promoToday(),np=!tp&&nextPromo(),p=tp||np;if(!p)return;
