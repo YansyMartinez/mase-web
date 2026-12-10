@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://mase-delicias.vercel.app/sitemap.xml
