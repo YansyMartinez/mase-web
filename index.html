@@ -150,6 +150,30 @@ details.r[open] summary .plus{transform:rotate(45deg)}
 .visit{margin-top:22px;background:#fff;border:4px solid var(--yellow);border-radius:24px;padding:24px;display:grid;grid-template-columns:auto 1fr auto;gap:20px;align-items:center;box-shadow:0 0 0 3px var(--blue)}
 .visit .pin{width:64px;height:64px;border-radius:50%;background:var(--blue2);border:4px solid var(--yellow);display:grid;place-items:center;color:#fff}
 @media(max-width:700px){.visit{grid-template-columns:1fr;text-align:center}.visit .pin{margin:0 auto}}
+.addrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+.add{font:inherit;font-weight:700;cursor:pointer;border:3px solid var(--blue);background:var(--yellow);color:var(--blue);border-radius:999px;padding:8px 14px}
+.add:hover{background:var(--blue);color:#fff}
+.opt{font:inherit;border:2px solid var(--blue);border-radius:999px;padding:7px 10px;background:#fff;color:var(--blue)}
+.cartbtn{position:fixed;left:18px;bottom:18px;z-index:31;font:inherit;font-weight:700;cursor:pointer;background:var(--blue);color:#fff;border:3px solid var(--yellow);border-radius:999px;padding:12px 18px;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.cartbtn span{display:inline-block;min-width:24px;margin-left:6px;background:var(--yellow);color:var(--blue);border-radius:999px;padding:0 7px}
+.shade{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:40;opacity:0;pointer-events:none;transition:.2s}.shade.on{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;height:100%;width:min(420px,100%);background:#fffaf0;z-index:41;transform:translateX(100%);transition:transform .25s;display:flex;flex-direction:column;border-left:4px solid var(--blue)}
+.drawer.on{transform:none}
+.dhead{display:flex;justify-content:space-between;align-items:center;padding:16px 18px;background:var(--blue);color:#fff}.dhead h3{margin:0;font-family:'Lilita One';font-size:1.5rem}
+.dhead .x{font:inherit;font-size:1.2rem;background:none;border:0;color:#fff;cursor:pointer}
+.dlist{flex:1;overflow:auto;padding:10px 18px}
+.gt{font-weight:700;color:var(--blue);margin:12px 0 6px}
+.ln{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px dashed #d8d2c4}
+.ln small{display:block;color:#666}.ln .lt{min-width:70px;text-align:right}
+.qty{display:flex;align-items:center;gap:6px}.qty button{width:28px;height:28px;border-radius:50%;border:2px solid var(--blue);background:#fff;color:var(--blue);font-weight:700;cursor:pointer}
+.empty{color:#666;margin-top:20px}
+.dfoot{padding:14px 18px;border-top:3px solid var(--yellow);display:grid;gap:8px;background:#fff}
+.dfoot label{display:grid;gap:3px;font-size:.85rem;font-weight:700;color:var(--blue)}
+.dfoot input,.dfoot select{font:inherit;font-weight:400;color:#222;border:2px solid #cfd6ea;border-radius:10px;padding:8px 10px}
+.tot{display:flex;justify-content:space-between;font-size:1.15rem}.hint{font-size:.78rem;color:#555;margin:0}
+.send{font:inherit;font-weight:700;background:#25D366;color:#fff;border:0;border-radius:999px;padding:12px;cursor:pointer}
+.clear{font:inherit;background:none;border:0;color:#888;text-decoration:underline;cursor:pointer}
+.toast{position:fixed;left:50%;bottom:84px;transform:translate(-50%,20px);background:var(--blue);color:#fff;padding:10px 16px;border-radius:999px;z-index:50;opacity:0;transition:.2s;font-weight:700;pointer-events:none}.toast.on{opacity:1;transform:translate(-50%,0)}
 .hours{margin-top:16px;background:#fff;border:4px solid var(--yellow);border-radius:24px;padding:20px 24px;box-shadow:0 0 0 3px var(--blue)}
 .hours ul{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
 .hours li{display:flex;justify-content:space-between;gap:12px;padding:8px 14px;border-radius:999px;background:#eef3ff}
@@ -383,20 +407,90 @@ const SALSAS=[
 ["rosada","Salsa Rosada","Receta de la casa","Nuestra rosada de siempre, hecha a mano en cada frasco.",["Camarones","Ensaladas","Snacks"],[["200 g","14.000"]]]
 ];
 const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const OPTS=[["Sola",0],["Con papas",3500],["En combo",7500]];
+function addMenuHTML(cat,j){
+  const sel=cat==="Hamburguesas"?`<select class="opt" aria-label="Acompañamiento">${OPTS.map(([o,x],k)=>`<option value="${k}">${o}${x?` (+$${fmt(x)})`:""}</option>`).join("")}</select>`:"";
+  return `<div class="addrow">${sel}<button class="add" data-c="${esc(cat)}" data-j="${j}">+ Agregar</button></div>`;
+}
 const tabs=document.getElementById("tabs"),panels=document.getElementById("panels");
 Object.keys(MENU).forEach((cat,i)=>{
   const b=document.createElement("button");b.className="tab";b.role="tab";b.textContent=cat;b.setAttribute("aria-selected",i===0);
   const p=document.createElement("div");p.className="panel"+(i===0?" on":"");
-  p.innerHTML='<div class="items">'+MENU[cat].map(([n,pr,d,bd])=>`<div class="item"><div class="top"><h4>${esc(n)}${bd?`<span class="badge">${esc(bd.toUpperCase())}</span>`:""}</h4><span class="price">$${pr}</span></div>${d?`<p>${esc(d)}</p>`:""}</div>`).join("")+"</div>";
+  p.innerHTML='<div class="items">'+MENU[cat].map(([n,pr,d,bd],j)=>`<div class="item"><div class="top"><h4>${esc(n)}${bd?`<span class="badge">${esc(bd.toUpperCase())}</span>`:""}</h4><span class="price">$${pr}</span></div>${d?`<p>${esc(d)}</p>`:""}${addMenuHTML(cat,j)}</div>`).join("")+"</div>";
   b.onclick=()=>{tabs.querySelectorAll(".tab").forEach(t=>t.setAttribute("aria-selected",false));panels.querySelectorAll(".panel").forEach(x=>x.classList.remove("on"));b.setAttribute("aria-selected",true);p.classList.add("on")};
   tabs.appendChild(b);panels.appendChild(p);
 });
-document.getElementById("salsaGrid").innerHTML=SALSAS.map(([k,n,sub,d,uses,sizes])=>`
+document.getElementById("salsaGrid").innerHTML=SALSAS.map(([k,n,sub,d,uses,sizes],i)=>`
 <article class="card">${k?`<img src="img/${k}.jpg" alt="Frasco de ${esc(n)} Masé" loading="lazy">`:`<div class="ph-new doodle"><span>masé</span><b>${esc(n)}</b><small>Foto muy pronto</small></div>`}
 <div class="body"><h3>${esc(n)}</h3><div class="sub">${esc(sub)}</div><p>${esc(d)}</p>
 <div class="chips">${uses.map(u=>`<span class="chip">${esc(u)}</span>`).join("")}</div>
 <div class="sizes">${sizes.map(([s,p])=>`<div class="size"><small>${s}</small><b>$${p}</b></div>`).join("")}</div>
-<a class="btn" href="${WA}" target="_blank" rel="noopener">Pedir por WhatsApp</a></div></article>`).join("");
+<div class="addrow">${sizes.map(([sz,p],j)=>`<button class="add" data-s="${i}" data-z="${j}">+ Agregar ${sz}</button>`).join("")}</div></div></article>`).join("");
+/* ---------- Carrito ---------- */
+function num(p){return parseInt(String(p).replace(/\./g,""),10)||0}
+function fmt(n){return n.toLocaleString("es-CO")}
+let cart=[];
+try{cart=JSON.parse(localStorage.getItem("mase_cart")||"[]")}catch(e){cart=[]}
+function save(){try{localStorage.setItem("mase_cart",JSON.stringify(cart))}catch(e){}}
+function addItem(it){const f=cart.find(x=>x.id===it.id);if(f)f.q++;else cart.push({...it,q:1});save();renderCart();toast(it.name)}
+document.addEventListener("click",e=>{
+  const b=e.target.closest(".add");if(!b)return;
+  if(b.dataset.s!==undefined){const [k,n,,, ,sizes]=SALSAS[+b.dataset.s];const [sz,p]=sizes[+b.dataset.z];
+    addItem({id:`s${b.dataset.s}-${b.dataset.z}`,g:"s",name:`${n} ${sz}`,price:num(p)});}
+  else{const cat=b.dataset.c,j=+b.dataset.j;const [n,pr]=MENU[cat][j];const sel=b.parentElement.querySelector(".opt");const k=sel?+sel.value:0;
+    const [o,x]=OPTS[k];addItem({id:`m${cat}-${j}-${k}`,g:"r",name:n+(sel?` (${o.toLowerCase()})`:""),price:num(pr)+(sel?x:0)});}
+});
+const cartBtn=document.createElement("button");cartBtn.className="cartbtn";cartBtn.setAttribute("aria-label","Ver mi pedido");
+const drawer=document.createElement("aside");drawer.className="drawer";drawer.setAttribute("aria-label","Mi pedido");
+const shade=document.createElement("div");shade.className="shade";
+document.body.append(cartBtn,shade,drawer);
+drawer.innerHTML=`<div class="dhead"><h3>Mi pedido</h3><button class="x" aria-label="Cerrar">✕</button></div>
+<div class="dlist"></div>
+<div class="dfoot">
+ <div class="tot"><span>Subtotal</span><b class="sub">$0</b></div>
+ <p class="hint">El valor del domicilio te lo confirmamos por WhatsApp según tu dirección. Las salsas se entregan en Medellín y el área metropolitana entre 3 y 5 días.</p>
+ <label>Nombre<input id="cName" autocomplete="name"></label>
+ <label>Entrega<select id="cMode"><option>Domicilio</option><option>Recoger en el restaurante</option></select></label>
+ <label class="addr">Dirección y barrio<input id="cAddr" autocomplete="street-address"></label>
+ <label>Notas (opcional)<input id="cNote" placeholder="Ej.: sin cebolla, salsa aparte"></label>
+ <button class="send">Enviar pedido por WhatsApp</button>
+ <button class="clear">Vaciar pedido</button>
+</div>`;
+const dlist=drawer.querySelector(".dlist");
+function openCart(){drawer.classList.add("on");shade.classList.add("on")}
+function closeCart(){drawer.classList.remove("on");shade.classList.remove("on")}
+cartBtn.onclick=openCart;shade.onclick=closeCart;drawer.querySelector(".x").onclick=closeCart;
+drawer.querySelector("#cMode").onchange=e=>{drawer.querySelector(".addr").style.display=e.target.value==="Domicilio"?"":"none"};
+drawer.querySelector(".clear").onclick=()=>{cart=[];save();renderCart()};
+dlist.addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(!b)return;const it=cart.find(x=>x.id===b.dataset.id);if(!it)return;
+  if(b.dataset.a==="+")it.q++;else it.q--; if(it.q<=0)cart=cart.filter(x=>x!==it);save();renderCart()});
+function renderCart(){
+  const n=cart.reduce((a,x)=>a+x.q,0),t=cart.reduce((a,x)=>a+x.q*x.price,0);
+  cartBtn.innerHTML=`🛒 Mi pedido <span>${n}</span>`;cartBtn.style.display=n?"":"none";
+  const grp=(g,title)=>{const xs=cart.filter(x=>x.g===g);return xs.length?`<div class="gt">${title}</div>`+xs.map(x=>`<div class="ln"><div><b>${esc(x.name)}</b><small>$${fmt(x.price)} c/u</small></div><div class="qty"><button data-a="-" data-id="${esc(x.id)}" aria-label="Quitar uno">−</button><span>${x.q}</span><button data-a="+" data-id="${esc(x.id)}" aria-label="Agregar uno">+</button></div><b class="lt">$${fmt(x.q*x.price)}</b></div>`).join(""):""};
+  dlist.innerHTML=n?grp("r","Restaurante 🍔")+grp("s","Salsas artesanales 🫙"):`<p class="empty">Tu pedido está vacío. Agrega platos de la carta o salsas.</p>`;
+  drawer.querySelector(".sub").textContent="$"+fmt(t);
+}
+let tt;function toast(name){let el=document.querySelector(".toast");if(!el){el=document.createElement("div");el.className="toast";document.body.append(el)}
+  el.textContent=`Agregado: ${name}`;el.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>el.classList.remove("on"),1800)}
+drawer.querySelector(".send").onclick=()=>{
+  if(!cart.length)return;
+  const r=cart.filter(x=>x.g==="r"),sl=cart.filter(x=>x.g==="s");
+  const v=id=>drawer.querySelector(id).value.trim();
+  const mode=v("#cMode");
+  let m=r.length&&sl.length?"Hola, quiero hacer mi pedido 🍔 y pedir mis salsas 🫙":r.length?"Hola, quiero hacer mi pedido 🍔":"Hola, quiero pedir mis salsas 🫙";
+  const lines=xs=>xs.map(x=>`• ${x.q} x ${x.name} — $${fmt(x.q*x.price)}`).join("\n");
+  if(r.length)m+=`\n\n*Restaurante*\n${lines(r)}`;
+  if(sl.length)m+=`\n\n*Salsas*\n${lines(sl)}`;
+  m+=`\n\n*Subtotal: $${fmt(cart.reduce((a,x)=>a+x.q*x.price,0))}*`;
+  if(mode==="Domicilio")m+=`\nDomicilio: por confirmar`;
+  if(v("#cName"))m+=`\n\nNombre: ${v("#cName")}`;
+  m+=`\nEntrega: ${mode}`;
+  if(mode==="Domicilio"&&v("#cAddr"))m+=`\nDirección: ${v("#cAddr")}`;
+  if(v("#cNote"))m+=`\nNotas: ${v("#cNote")}`;
+  window.open("https://wa.me/573025480710?text="+encodeURIComponent(m),"_blank","noopener");
+};
+renderCart();
 const nav=document.getElementById("nav");
 document.getElementById("menuBtn").onclick=()=>nav.classList.toggle("open");
 nav.querySelectorAll("a").forEach(a=>a.addEventListener("click",()=>nav.classList.remove("open")));
