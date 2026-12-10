@@ -505,17 +505,31 @@ function parseAddr(s){const m=norm(s).match(/^\s*(?:av(?:enida)?\.?\s+)?([a-z]+)
   if(!m)return null;const t=Object.keys(VT).find(k=>VT[k].test(m[1]));return t?{t,n:m[2]+(m[3]||""),c:m[5]+(m[6]||""),sur:!!m[4]||/\bsur\b/.test(norm(s))}:null}
 function isStreet(x,t,num){const re=new RegExp("^(avenida |av\\.? )?"+t+" "+num.replace(/^(\d+)([a-z]?)$/,(m,a,b)=>a+(b?" ?"+b:""))+"\\b");
   return [x.name,...Object.values(x.namedetails||{})].some(n=>re.test(norm(n)))}
-async function street(t,num,city,sur,vb){const r=await nomi(`${VCAP[t]} ${num.toUpperCase()}${sur?" Sur":""}, ${city}`,vb);return gpts(r.filter(x=>isStreet(x,t,num)))}
-function meet(A,B){let best=[1e9];for(const a of A)for(const b of B){const d=dist([a[1],a[0]],[b[1],b[0]]);if(d<best[0])best=[d,a,b]}return best[0]<60?[(best[1][1]+best[2][1])/2,(best[1][0]+best[2][0])/2]:null}
-function boxes(pts){const s=[...pts].sort((a,b)=>a[1]-b[1]);const g=[];let c=[];for(const p of s){if(c.length&&p[1]-c[c.length-1][1]>0.01){g.push(c);c=[]}c.push(p)}if(c.length)g.push(c);
+function glines(arr){const o=[];for(const x of arr){const g=x.geojson;if(!g)continue;if(g.type==="LineString")o.push(g.coordinates);else if(g.type==="MultiLineString")o.push(...g.coordinates)}return o}
+async function street(t,num,city,sur,vb){const r=await nomi(`${VCAP[t]} ${num.toUpperCase()}${sur?" Sur":""}, ${city}`,vb);return glines(r.filter(x=>isStreet(x,t,num)))}
+const KX=Math.cos(6.24*Math.PI/180)*111320,KY=110540,toXY=p=>[(p[0]+75.57)*KX,(p[1]-6.24)*KY],toLL=q=>[q[1]/KY+6.24,q[0]/KX-75.57];
+function segD(p,a,b){const dx=b[0]-a[0],dy=b[1]-a[1],L=dx*dx+dy*dy;let t=L?((p[0]-a[0])*dx+(p[1]-a[1])*dy)/L:0;t=Math.max(0,Math.min(1,t));return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy)}
+function segs(L){const s=[];for(const l of L){const q=l.map(toXY);for(let i=0;i<q.length-1;i++)s.push([q[i],q[i+1]])}return s}
+/* Punto donde se cruzan las dos vías (o donde se cruzarían si al mapa le falta un tramo corto) */
+function meet(LA,LB){const SA=segs(LA),SB=segs(LB);let best=null;
+  for(const [a1,a2] of SA)for(const [b1,b2] of SB){const r=[a2[0]-a1[0],a2[1]-a1[1]],s=[b2[0]-b1[0],b2[1]-b1[1]],nr=Math.hypot(...r),ns=Math.hypot(...s);if(!nr||!ns)continue;
+    const den=r[0]*s[1]-r[1]*s[0];if(Math.abs(den)/(nr*ns)<0.35)continue;
+    const t=((b1[0]-a1[0])*s[1]-(b1[1]-a1[1])*s[0])/den,P=[a1[0]+t*r[0],a1[1]+t*r[1]];
+    const g=Math.max(segD(P,a1,a2),segD(P,b1,b2));if(g<=350&&(!best||g<best[0]))best=[g,P]}
+  return best?toLL(best[1]):null}
+function near(LA,LB,k=3){const A=LA.flat(),B=LB.flat(),c=[];for(const a of A)for(const b of B)c.push([dist([a[1],a[0]],[b[1],b[0]]),[(a[0]+b[0])/2,(a[1]+b[1])/2]]);
+  c.sort((x,y)=>x[0]-y[0]);const o=[];for(const x of c){if(o.every(q=>dist([q[1],q[0]],[x[1][1],x[1][0]])>1500))o.push(x[1]);if(o.length>=k)break}return o}
+function boxes(L){const s=L.flat().sort((a,b)=>a[1]-b[1]);const g=[];let c=[];for(const p of s){if(c.length&&p[1]-c[c.length-1][1]>0.01){g.push(c);c=[]}c.push(p)}if(c.length)g.push(c);
   return g.slice(0,3).map(c=>{const xs=c.map(p=>p[0]),ys=c.map(p=>p[1]);return [Math.min(...xs)-.003,Math.max(...ys)+.003,Math.max(...xs)+.003,Math.min(...ys)-.003]})}
 async function byCross(addr,city){const p=parseAddr(addr);if(!p)return null;
   const A=await street(p.t,p.n,city,p.sur);if(!A.length)return null;
   for(const t of VPERP[p.t]){
-    const B=await street(t,p.c,city,p.sur);let ll=B.length&&meet(A,B);if(ll)return ll;
-    for(const vb of boxes(A)){const B2=await street(t,p.c,city,p.sur,vb);ll=B2.length&&meet(A,B2);if(ll)return ll}
-    if(B.length)for(const vb of boxes(B)){const A2=await street(p.t,p.n,city,p.sur,vb);ll=A2.length&&meet(A2,B);if(ll)return ll}
-    if(B.length)break;}
+    let B=await street(t,p.c,city,p.sur),ll=B.length&&meet(A,B);if(ll)return ll;
+    for(const vb of boxes(A)){const B2=await street(t,p.c,city,p.sur,vb);B=B.concat(B2);ll=B2.length&&meet(A,B2);if(ll)return ll}
+    if(!B.length)continue;
+    for(const c of near(A,B)){const d=.012,vb=[c[0]-d,c[1]+d,c[0]+d,c[1]-d];
+      const A2=await street(p.t,p.n,city,p.sur,vb),B2=await street(t,p.c,city,p.sur,vb);ll=meet(A.concat(A2),B.concat(B2));if(ll)return ll}
+    break}
   return null}
 async function byHood(h,city){if(!h)return null;const r=await nomi(`${h}, ${city}`);const x=r.find(x=>/suburb|neighbourhood|quarter|residential|administrative/.test(x.type||x.addresstype||""))||r[0];return x?[+x.lat,+x.lon]:null}
 const COBERTURA=TARIFAS[TARIFAS.length-1][0];
