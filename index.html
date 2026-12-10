@@ -176,7 +176,9 @@ details.r[open] summary .plus{transform:rotate(45deg)}
 .term{font:inherit;border:2px solid var(--blue);border-radius:999px;padding:7px 10px;background:#fff;color:var(--blue)}.term.need{border-color:#d9480f;box-shadow:0 0 0 3px #ffd8c2}
 .dfoot{max-height:62vh;overflow:auto}.dfoot input,.dfoot select{width:100%;box-sizing:border-box;min-width:0}.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.two>*{min-width:0}.addr{display:grid;gap:8px}
 .geo{display:flex;gap:8px;flex-wrap:wrap}.geo button{font:inherit;font-weight:700;font-size:.85rem;border:2px solid var(--blue);border-radius:999px;padding:7px 12px;background:#fff;color:var(--blue);cursor:pointer}.geo .calc{background:var(--yellow)}
-.geomsg{margin:0;font-size:.85rem}.geomsg.ok{color:#1b7f3b;font-weight:700}.geomsg.err{color:#b8460b}
+.geomsg{margin:0;font-size:.85rem}.geomsg.ok{color:#1b7f3b;font-weight:700}.geomsg.no,.sendnote.red,.dom.red{color:#d00000;font-weight:700}
+.mapbox iframe{width:100%;height:170px;border:2px solid var(--blue);border-radius:12px}.mapbox small{display:block;font-size:.75rem;color:#555}.mapbox a{color:var(--blue)}
+.sendnote{margin:0;font-size:.85rem;color:#555}.send:disabled{background:#b9c2b9;cursor:not-allowed}
 .tots{display:grid;gap:4px;border-top:1px dashed #d8d2c4;padding-top:8px}.tot.sm{font-size:.9rem;color:#444}.tot.big{font-size:1.25rem;color:var(--blue)}
 .toast{position:fixed;left:50%;bottom:84px;transform:translate(-50%,20px);background:var(--blue);color:#fff;padding:10px 16px;border-radius:999px;z-index:50;opacity:0;transition:.2s;font-weight:700;pointer-events:none}.toast.on{opacity:1;transform:translate(-50%,0)}
 .hours{margin-top:16px;background:#fff;border:4px solid var(--yellow);border-radius:24px;padding:20px 24px;box-shadow:0 0 0 3px var(--blue)}
@@ -468,6 +470,7 @@ drawer.innerHTML=`<div class="dhead"><h3>Mi pedido</h3><button class="x" aria-la
   <label>Apto, torre o referencia (opcional)<input id="cRef"></label>
   <div class="geo"><button type="button" class="calc">Calcular domicilio</button><button type="button" class="gps">📍 Usar mi ubicación</button></div>
   <p class="geomsg"></p>
+  <div class="mapbox"></div>
  </div>
  <div class="tots">
   <div class="tot"><span>Subtotal</span><b class="sub">$0</b></div>
@@ -475,8 +478,9 @@ drawer.innerHTML=`<div class="dhead"><h3>Mi pedido</h3><button class="x" aria-la
   <div class="tot sm dom-row"><span>Domicilio</span><b class="dom">Por calcular</b></div>
   <div class="tot big"><span>Total</span><b class="total">$0</b></div>
  </div>
- <p class="hint">Las salsas se entregan en Medellín y el área metropolitana entre 3 y 5 días. El domicilio se calcula en línea recta desde el restaurante; si algo no cuadra, te lo confirmamos por WhatsApp.</p>
+ <p class="hint">Cobertura de domicilio: hasta 5,5 km del restaurante (Calle 45 # 31-13, Buenos Aires), medidos en radio como nuestra zona de entrega. Las salsas se entregan entre 3 y 5 días.</p>
  <label>Notas (opcional)<input id="cNote" placeholder="Ej.: sin cebolla, salsa aparte"></label>
+ <p class="sendnote"></p>
  <button class="send">Enviar pedido por WhatsApp</button>
  <button class="clear">Vaciar pedido</button>
 </div>`;
@@ -488,38 +492,51 @@ drawer.querySelector("#cMode").onchange=e=>{drawer.querySelector(".addr").style.
 /* ---------- Domicilio ---------- */
 let geo=null; /* {ll:[lat,lng], m:metros, fee:valor|null, src} */
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));let lastQ=0;
-async function nomi(q){await sleep(Math.max(0,lastQ+1100-Date.now()));lastQ=Date.now();
-  const r=await fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=40&polygon_geojson=1&countrycodes=co&viewbox=-75.75,6.45,-75.30,6.05&bounded=1&q="+encodeURIComponent(q));return r.ok?r.json():[]}
+const VB0=[-75.75,6.45,-75.30,6.05];
+async function nomi(q,vb=VB0){await sleep(Math.max(0,lastQ+1200-Date.now()));lastQ=Date.now();
+  const r=await fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=40&polygon_geojson=1&namedetails=1&countrycodes=co&bounded=1&viewbox="+vb.map(v=>v.toFixed(5)).join(",")+"&q="+encodeURIComponent(q));return r.ok?r.json():[]}
 function gpts(arr){const o=[];for(const x of arr){const g=x.geojson;if(!g)continue;if(g.type==="Point")o.push(g.coordinates);else if(g.type==="LineString")o.push(...g.coordinates);else if(g.type==="MultiLineString")g.coordinates.forEach(l=>o.push(...l))}return o}
 function dist(a,b){const k=Math.PI/180,dp=(b[0]-a[0])*k,dl=(b[1]-a[1])*k;return 6371000*Math.hypot(dl*Math.cos((a[0]+b[0])/2*k),dp)} /* [lat,lng] */
+const norm=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/\s+/g," ").trim();
 const VT={calle:/^(calle|cll|cl|clle)$/,carrera:/^(carrera|cra|kra|kr|cr|crr|carr)$/,diagonal:/^(diagonal|dg|diag)$/,transversal:/^(transversal|tv|tr|trans|transv)$/,circular:/^(circular|cq|cir|circ)$/};
 const VCAP={calle:"Calle",carrera:"Carrera",diagonal:"Diagonal",transversal:"Transversal",circular:"Circular"};
 const VPERP={calle:["carrera","transversal"],diagonal:["carrera","transversal"],carrera:["calle","diagonal"],transversal:["calle","diagonal"],circular:["carrera","calle","circular"]};
-function parseAddr(s){const m=s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").match(/^\s*([a-z]+)\.?\s*(\d+)\s*([a-z])?\s*(?:bis)?\s*(?:sur)?\s*(?:#|n[o°º]?\.?|num(?:ero)?\.?)?\s*(\d+)\s*([a-z])?/);
-  if(!m)return null;const t=Object.keys(VT).find(k=>VT[k].test(m[1]));return t?{t,n:m[2]+(m[3]||"").toUpperCase(),c:m[4]+(m[5]||"").toUpperCase()}:null}
-const vars=n=>/[A-Z]$/.test(n)?[n,n.slice(0,-1)+" "+n.slice(-1)]:[n,n+"A"];
-const named=(r,t)=>r.filter(x=>x.name&&x.name.toLowerCase().startsWith(VCAP[t].toLowerCase()));
+function parseAddr(s){const m=norm(s).match(/^\s*(?:av(?:enida)?\.?\s+)?([a-z]+)\.?\s*(\d+)\s*([a-z])?\s*(?:bis)?\s*(sur)?\s*(?:#|n[o°º]?\.?|num(?:ero)?\.?)?\s*(\d+)\s*([a-z])?/);
+  if(!m)return null;const t=Object.keys(VT).find(k=>VT[k].test(m[1]));return t?{t,n:m[2]+(m[3]||""),c:m[5]+(m[6]||""),sur:!!m[4]||/\bsur\b/.test(norm(s))}:null}
+function isStreet(x,t,num){const re=new RegExp("^(avenida |av\\.? )?"+t+" "+num.replace(/^(\d+)([a-z]?)$/,(m,a,b)=>a+(b?" ?"+b:""))+"\\b");
+  return [x.name,...Object.values(x.namedetails||{})].some(n=>re.test(norm(n)))}
+async function street(t,num,city,sur,vb){const r=await nomi(`${VCAP[t]} ${num.toUpperCase()}${sur?" Sur":""}, ${city}`,vb);return gpts(r.filter(x=>isStreet(x,t,num)))}
+function meet(A,B){let best=[1e9];for(const a of A)for(const b of B){const d=dist([a[1],a[0]],[b[1],b[0]]);if(d<best[0])best=[d,a,b]}return best[0]<60?[(best[1][1]+best[2][1])/2,(best[1][0]+best[2][0])/2]:null}
+function boxes(pts){const s=[...pts].sort((a,b)=>a[1]-b[1]);const g=[];let c=[];for(const p of s){if(c.length&&p[1]-c[c.length-1][1]>0.01){g.push(c);c=[]}c.push(p)}if(c.length)g.push(c);
+  return g.slice(0,3).map(c=>{const xs=c.map(p=>p[0]),ys=c.map(p=>p[1]);return [Math.min(...xs)-.003,Math.max(...ys)+.003,Math.max(...xs)+.003,Math.min(...ys)-.003]})}
 async function byCross(addr,city){const p=parseAddr(addr);if(!p)return null;
-  let via=[];for(const v of vars(p.n)){via=gpts(named(await nomi(`${VCAP[p.t]} ${v}, ${city}`),p.t));if(via.length)break}
-  if(!via.length)return null;
-  for(const t of VPERP[p.t])for(const v of vars(p.c)){const cr=gpts(named(await nomi(`${VCAP[t]} ${v}, ${city}`),t));
-    let best=[1e9];for(const a of via)for(const b of cr){const d=dist([a[1],a[0]],[b[1],b[0]]);if(d<best[0])best=[d,a,b]}
-    if(best[0]<60)return [(best[1][1]+best[2][1])/2,(best[1][0]+best[2][0])/2]}
+  const A=await street(p.t,p.n,city,p.sur);if(!A.length)return null;
+  for(const t of VPERP[p.t]){
+    const B=await street(t,p.c,city,p.sur);let ll=B.length&&meet(A,B);if(ll)return ll;
+    for(const vb of boxes(A)){const B2=await street(t,p.c,city,p.sur,vb);ll=B2.length&&meet(A,B2);if(ll)return ll}
+    if(B.length)for(const vb of boxes(B)){const A2=await street(p.t,p.n,city,p.sur,vb);ll=A2.length&&meet(A2,B);if(ll)return ll}
+    if(B.length)break;}
   return null}
 async function byHood(h,city){if(!h)return null;const r=await nomi(`${h}, ${city}`);const x=r.find(x=>/suburb|neighbourhood|quarter|residential|administrative/.test(x.type||x.addresstype||""))||r[0];return x?[+x.lat,+x.lon]:null}
+const COBERTURA=TARIFAS[TARIFAS.length-1][0];
 function setGeo(ll,src){const m=dist(REST,ll);const t=TARIFAS.find(([r])=>m<=r);geo={ll,m,fee:t?t[1]:null,src};
-  const gm=drawer.querySelector(".geomsg");gm.className="geomsg ok";
-  gm.textContent=t?`📍 A ${(m/1000).toFixed(1)} km del restaurante: domicilio $${fmt(t[1])}`:`📍 A ${(m/1000).toFixed(1)} km: fuera de nuestra zona de cobertura. Te confirmamos el valor por WhatsApp.`;renderCart()}
+  const gm=drawer.querySelector(".geomsg"),km=(m/1000).toFixed(2).replace(".",",");
+  if(t){gm.className="geomsg ok";gm.textContent=`✅ Dirección ubicada a ${km} km del restaurante. Domicilio: $${fmt(t[1])}`}
+  else{gm.className="geomsg no";gm.textContent=`⛔ Esta dirección está a ${km} km y no tiene cobertura de domicilio (máximo ${String(COBERTURA/1000).replace(".",",")} km). Puedes escoger “Recoger en el restaurante”.`}
+  const d=0.004,mb=drawer.querySelector(".mapbox");
+  mb.innerHTML=`<iframe title="Ubicación de entrega" loading="lazy" src="https://www.openstreetmap.org/export/embed.html?bbox=${ll[1]-d},${ll[0]-d},${ll[1]+d},${ll[0]+d}&layer=mapnik&marker=${ll[0]},${ll[1]}"></iframe><small>¿El punto no es tu casa? Toca “📍 Usar mi ubicación” o revisa la dirección. <a href="https://www.google.com/maps/dir/${REST[0]},${REST[1]}/${ll[0]},${ll[1]}" target="_blank" rel="noopener">Ver en Google Maps</a></small>`;
+  renderCart()}
+function clearGeo(){geo=null;drawer.querySelector(".geomsg").textContent="";drawer.querySelector(".geomsg").className="geomsg";drawer.querySelector(".mapbox").innerHTML=""}
 drawer.querySelector(".calc").onclick=async()=>{const gm=drawer.querySelector(".geomsg");const a=drawer.querySelector("#cAddr").value.trim(),city=drawer.querySelector("#cCity").value,h=drawer.querySelector("#cHood").value.trim();
   if(!a&&!h){gm.className="geomsg err";gm.textContent="Escribe tu dirección (y tu barrio, si puedes).";return}
-  gm.className="geomsg";gm.textContent="Calculando…";geo=null;renderCart();
+  clearGeo();gm.textContent="Ubicando tu dirección…";renderCart();
   try{let ll=a?await byCross(a,city):null,src="dirección";if(!ll){ll=await byHood(h,city);src="barrio"}
-    if(ll)setGeo(ll,src);else{gm.className="geomsg err";gm.textContent="No pudimos ubicar la dirección. Escribe tu barrio o toca “Usar mi ubicación”; si no, te confirmamos el domicilio por WhatsApp."}}
-  catch(e){gm.className="geomsg err";gm.textContent="No pudimos calcular ahora. Te confirmamos el domicilio por WhatsApp."}};
+    if(ll)setGeo(ll,src);else{gm.className="geomsg no";gm.textContent="No pudimos ubicar esa dirección. Revísala (ej.: Calle 45 # 31-13), escribe tu barrio o toca “📍 Usar mi ubicación”."}}
+  catch(e){gm.className="geomsg no";gm.textContent="No pudimos calcular en este momento. Toca “📍 Usar mi ubicación” o inténtalo de nuevo."}};
 drawer.querySelector(".gps").onclick=()=>{const gm=drawer.querySelector(".geomsg");if(!navigator.geolocation){gm.textContent="Tu celular no permite compartir ubicación aquí.";return}
-  gm.className="geomsg";gm.textContent="Buscando tu ubicación…";
-  navigator.geolocation.getCurrentPosition(p=>setGeo([p.coords.latitude,p.coords.longitude],"GPS"),()=>{gm.className="geomsg err";gm.textContent="No pudimos obtener tu ubicación. Escribe tu dirección y toca “Calcular domicilio”."},{enableHighAccuracy:true,timeout:15000})};
-["#cAddr","#cCity","#cHood"].forEach(id=>drawer.querySelector(id).addEventListener("input",()=>{if(geo&&geo.src!=="GPS"){geo=null;drawer.querySelector(".geomsg").textContent="";renderCart()}}));
+  clearGeo();gm.textContent="Buscando tu ubicación…";
+  navigator.geolocation.getCurrentPosition(p=>setGeo([p.coords.latitude,p.coords.longitude],"GPS"),()=>{gm.className="geomsg no";gm.textContent="No pudimos obtener tu ubicación. Revisa el permiso de ubicación o escribe tu dirección y toca “Calcular domicilio”."},{enableHighAccuracy:true,timeout:15000})};
+["#cAddr","#cCity","#cHood"].forEach(id=>drawer.querySelector(id).addEventListener("input",()=>{if(geo&&geo.src!=="GPS"){clearGeo();renderCart()}}));
 function totals(){const deliv=drawer.querySelector("#cMode").value==="Domicilio";const sub=cart.reduce((a,x)=>a+x.q*x.price,0);
   const nc=deliv?cart.filter(x=>x.cont).reduce((a,x)=>a+x.q,0):0;const cont=nc*CONT_PRICE;const fee=deliv&&geo&&geo.fee!=null?geo.fee:0;
   return {deliv,sub,nc,cont,fee,feeKnown:!deliv||(geo&&geo.fee!=null),total:sub+cont+fee}}
@@ -534,12 +551,18 @@ function renderCart(){
   const T=totals();drawer.querySelector(".sub").textContent="$"+fmt(T.sub);
   drawer.querySelector(".cont-row").style.display=T.nc?"":"none";drawer.querySelector(".cont").textContent=`${T.nc} x $${fmt(CONT_PRICE)} = $${fmt(T.cont)}`;
   drawer.querySelector(".dom-row").style.display=T.deliv?"":"none";drawer.querySelector(".dom").textContent=geo?(geo.fee!=null?"$"+fmt(geo.fee):"Por confirmar"):"Por calcular";
-  drawer.querySelector(".total").textContent="$"+fmt(T.total)+(T.feeKnown?"":" + domicilio");
+  drawer.querySelector(".dom").textContent=!T.deliv?"":!geo?"Por calcular":geo.fee!=null?"$"+fmt(geo.fee):"Sin cobertura";
+  drawer.querySelector(".dom").classList.toggle("red",!!(geo&&geo.fee==null));
+  drawer.querySelector(".total").textContent="$"+fmt(T.total)+(T.feeKnown||geo?"":" + domicilio");
+  const blk=n&&T.deliv&&!(geo&&geo.fee!=null),sn=drawer.querySelector(".sendnote");
+  drawer.querySelector(".send").disabled=!n||blk;
+  sn.className="sendnote"+(geo&&geo.fee==null?" red":"");
+  sn.textContent=!blk?"":geo?"⛔ Tu dirección está fuera de nuestra zona de cobertura de domicilio. Escoge “Recoger en el restaurante” para continuar.":"Calcula el domicilio (o usa tu ubicación) para poder enviar el pedido.";
 }
 let tt;function toast(name){let el=document.querySelector(".toast");if(!el){el=document.createElement("div");el.className="toast";document.body.append(el)}
   el.textContent=name;el.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>el.classList.remove("on"),1800)}
 drawer.querySelector(".send").onclick=()=>{
-  if(!cart.length)return;
+  const T0=totals();if(!cart.length||(T0.deliv&&!(geo&&geo.fee!=null)))return;
   const r=cart.filter(x=>x.g==="r"),sl=cart.filter(x=>x.g==="s");
   const v=id=>drawer.querySelector(id).value.trim();
   const mode=v("#cMode");
@@ -550,11 +573,11 @@ drawer.querySelector(".send").onclick=()=>{
   const T=totals();
   m+=`\n\nSubtotal: $${fmt(T.sub)}`;
   if(T.nc)m+=`\nContenedores (carnes y ensaladas): ${T.nc} x $${fmt(CONT_PRICE)} = $${fmt(T.cont)}`;
-  if(T.deliv)m+=geo&&geo.fee!=null?`\nDomicilio (${(geo.m/1000).toFixed(1)} km): $${fmt(geo.fee)}`:`\nDomicilio: por confirmar`;
+  if(T.deliv)m+=`\nDomicilio (${(geo.m/1000).toFixed(2).replace(".",",")} km): $${fmt(geo.fee)}`;
   m+=`\n*Total: $${fmt(T.total)}${T.feeKnown?"":" + domicilio"}*`;
   if(v("#cName"))m+=`\n\nNombre: ${v("#cName")}`;
   m+=`\nEntrega: ${mode}`;
-  if(mode==="Domicilio"){const ad=[v("#cAddr"),v("#cRef"),v("#cHood"),v("#cCity")].filter(Boolean).join(", ");if(ad)m+=`\nDirección: ${ad}`;
+  if(mode==="Domicilio"){const ad=v("#cAddr")?[v("#cAddr"),v("#cRef"),v("#cHood"),v("#cCity")].filter(Boolean).join(", "):"";if(ad)m+=`\nDirección: ${ad}`;
     if(geo)m+=`\nUbicación${geo.src==="GPS"?" (GPS)":""}: https://maps.google.com/?q=${geo.ll[0].toFixed(6)},${geo.ll[1].toFixed(6)}`;}
   if(v("#cNote"))m+=`\nNotas: ${v("#cNote")}`;
   window.open("https://wa.me/573025480710?text="+encodeURIComponent(m),"_blank","noopener");
