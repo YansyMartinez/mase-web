@@ -207,7 +207,8 @@ details.r[open] summary .plus{transform:rotate(45deg)}
 .ptag{position:absolute;top:-16px;right:14px;background:#d00000;color:#fff;font-weight:700;border-radius:999px;padding:4px 12px}
 .pdays{font-weight:700}.pprice{font-family:'Lilita One';font-size:1.6rem;color:var(--blue)}
 .pbtn{font:inherit;font-weight:700;border:2px dashed #9aa3c7;background:#f3f4fa;color:#666;border-radius:999px;padding:10px 14px}
-.pbody .addpromo{justify-self:start}
+.pbody .addpromo{justify-self:start}.promopapas{font:inherit;border:2px solid var(--blue);border-radius:999px;padding:8px 10px;background:#fff;color:var(--blue);max-width:100%}
+.pinfo{font-weight:700;color:var(--blue);background:#fff1c2;border:2px dashed var(--yellow);border-radius:999px;padding:8px 14px;justify-self:start}
 .contnote{display:block;margin-top:6px;font-size:.8rem;color:#b8460b;font-weight:600}.contline{display:block;color:#b8460b!important}
 .promo-rem{background:#fff1c2;border:2px solid var(--yellow);border-radius:12px;padding:8px 10px;margin-bottom:8px}.promo-rem.soft{background:#eef3ff;border-color:#cfd6ea}
 .upsell:empty{display:none}.upsell{margin:10px 18px 0;padding:10px 12px;background:#fff6d6;border:2px dashed var(--yellow);border-radius:14px;font-size:.9rem}.upsell p{margin:0 0 8px}.upbtns{display:flex;gap:8px;flex-wrap:wrap}
@@ -631,8 +632,8 @@ function renderCart(){
   const up=drawer.querySelector(".upsell");
   up.innerHTML=food&&(!hasAros||!hasBeb)?`<p>😋 <b>¿Lo acompañas?</b> ${!hasAros&&!hasBeb?"Unos aros de cebolla apanados o una bebida bien fría le quedan perfectos a tu pedido.":!hasAros?"Unos aros de cebolla apanados le quedan perfectos a tu pedido.":"Una bebida bien fría le queda perfecta a tu pedido."}</p><div class="upbtns">${!hasAros?`<button class="add" data-c="Entradas y vasitos" data-j="${MENU["Entradas y vasitos"].findIndex(x=>/^Aros de cebolla/.test(x[0]))}">+ Aros de cebolla $${MENU["Entradas y vasitos"].find(x=>/^Aros de cebolla/.test(x[0]))[1]}</button>`:""}${!hasBeb?`<button class="seebeb">🥤 Ver bebidas</button>`:""}</div>`:"";
   {const tp=promoToday(),np=!tp&&nextPromo();
-   const pr=tp&&!cart.some(x=>x.promo===tp.dow)?`<div class="promo-rem">🔥 <b>¡Hoy es ${tp.day} de 2x1!</b> Dos ${(tp.label||tp.name).replace(/^Hamburguesa/,"Hamburguesas")} por solo $${fmt(PROMO_PRICE)} (sin papas).<div class="upbtns"><button class="addpromo" data-dow="${tp.dow}">+ Agregar 2x1</button></div></div>`
-     +(cart.some(x=>x.promo==="papas")?"":`<div class="promo-rem soft">🍟 <b>Hoy 2x1 en Papas Masé Crunch</b> por $${fmt(PAPAS.price)}, para recoger en el restaurante.<div class="upbtns"><button class="addpromo" data-dow="papas">+ Agregar para recoger</button></div></div>`)
+   const pr=tp&&!cart.some(x=>x.promo===tp.dow)?`<div class="promo-rem">🔥 <b>¡Hoy es ${tp.day} de 2x1!</b> Dos ${(tp.label||tp.name).replace(/^Hamburguesa/,"Hamburguesas")} por solo $${fmt(PROMO_PRICE)}.<div class="upbtns">${papasSel()}<button class="addpromo" data-dow="${tp.dow}">+ Agregar 2x1</button></div></div>`
+     +`<div class="promo-rem soft">🍟 Y si vienes al restaurante: hoy hay 2x1 en Papas Masé Crunch, solo para consumir en el punto de venta.</div>`
      :np?`<div class="promo-rem soft">📅 Este ${np.day} ${np.date} de diciembre: 2x1 en ${np.label||np.name} por $${fmt(PROMO_PRICE)}.</div>`:"";
    if(pr)up.innerHTML=pr+up.innerHTML;}
   const T=totals();drawer.querySelector(".sub").textContent="$"+fmt(T.sub);
@@ -684,15 +685,17 @@ function bogNow(){const p=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Bog
   return {ym:g("year")+"-"+g("month"),d:+g("day"),dow:["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].indexOf(g("weekday"))}}
 function promoToday(){const n=bogNow();return n.ym===PROMO_MONTH?PROMOS.find(p=>p.dow===n.dow)||null:null}
 function nextPromo(){const n=bogNow();if(n.ym!==PROMO_MONTH)return null;for(let i=1;i<=7;i++){const d=n.d+i;if(d>31)return null;const p=PROMOS.find(x=>x.dow===(n.dow+i)%7);if(p)return {...p,date:d}}return null}
-function addPromo(dow){const p=PROMOS.find(x=>x.dow===+dow);if(p)addItem({id:"promo-"+p.dow,g:"r",c:"Promo",promo:p.dow,pk:2,name:`2x1 ${p.label||p.name} (sin papas)`,price:PROMO_PRICE})}
-document.addEventListener("click",e=>{const b=e.target.closest(".addpromo");if(!b)return;if(b.dataset.dow==="papas")addPapas();else addPromo(b.dataset.dow);if(b.closest(".pop")){closePop();openCart()}});
+const PAPAS_EXTRA=OPTS.find(o=>o[0]==="Con papas")[1];
+function papasSel(){return `<select class="promopapas" aria-label="Papas para el 2x1"><option value="0">Sin papas</option><option value="1">Con papas para 1 (+$${fmt(PAPAS_EXTRA)})</option><option value="2">Con papas para las 2 (+$${fmt(PAPAS_EXTRA*2)})</option></select>`}
+function addPromo(dow,np=0){const p=PROMOS.find(x=>x.dow===+dow);if(p)addItem({id:"promo-"+p.dow+"-"+np,g:"r",c:"Promo",promo:p.dow,pk:2,name:`2x1 ${p.label||p.name} (${np==2?"con papas las 2":np==1?"con papas para 1":"sin papas"})`,price:PROMO_PRICE+np*PAPAS_EXTRA})}
+document.addEventListener("click",e=>{const b=e.target.closest(".addpromo");if(!b)return;const ps=b.parentElement.querySelector(".promopapas");if(b.dataset.dow==="papas")addPapas();else addPromo(b.dataset.dow,ps?+ps.value:0);if(b.closest(".pop")){closePop();openCart()}});
 const pop=document.createElement("div");pop.className="pop";pop.setAttribute("role","dialog");pop.setAttribute("aria-label","Promoción 2x1");document.body.append(pop);
 function closePop(){pop.classList.remove("on");try{sessionStorage.setItem("mase_pop",bogNow().d)}catch(e){}}
 (function showPop(){const tp=promoToday(),np=!tp&&nextPromo(),p=tp||np;if(!p)return;
   try{if(sessionStorage.getItem("mase_pop")==String(bogNow().d))return}catch(e){}
   pop.innerHTML=`<div class="popin"><button class="popx" aria-label="Cerrar">✕</button><img src="${p.img}" alt="2x1 ${esc(p.label||p.name)} por $${fmt(PROMO_PRICE)}">
-  <div class="popfoot">${tp?`<p><b>¡Hoy ${tp.day}!</b> Dos ${esc((tp.label||tp.name).replace(/^Hamburguesa/,"Hamburguesas"))} por $${fmt(PROMO_PRICE)}. Sin papas. Para domicilio se suma el empaque.</p><button class="addpromo" data-dow="${tp.dow}">¡Lo quiero! Agregar 2x1</button>
-   <div class="popextra"><img src="${PAPAS_IMG}" alt="2x1 Papas Masé Crunch, miércoles y jueves, solo en punto de venta"><p>🍟 <b>Y si vienes al restaurante:</b> hoy también hay 2x1 en Papas Masé Crunch por $${fmt(PAPAS.price)}. Solo en punto de venta (Calle 45 # 31-13): pídelo para recoger.</p><button class="addpromo" data-dow="papas">+ Agregar para recoger</button></div>`
+  <div class="popfoot">${tp?`<p><b>¡Hoy ${tp.day}!</b> Dos ${esc((tp.label||tp.name).replace(/^Hamburguesa/,"Hamburguesas"))} por $${fmt(PROMO_PRICE)}. Puedes agregarles papas (+$${fmt(PAPAS_EXTRA)} c/u). Para domicilio se suma el empaque.</p><div class="upbtns" style="justify-content:center">${papasSel()}<button class="addpromo" data-dow="${tp.dow}">¡Lo quiero! Agregar 2x1</button></div>
+   <div class="popextra"><img src="${PAPAS_IMG}" alt="2x1 Papas Masé Crunch, miércoles y jueves, solo en punto de venta"><p>🍟 <b>Y si vienes al restaurante:</b> hoy también hay 2x1 en Papas Masé Crunch por $${fmt(PAPAS.price)}. Solo para consumir en el punto de venta (Calle 45 # 31-13).</p></div>`
    :`<p>📅 <b>Este ${np.day} ${np.date} de diciembre</b>: 2x1 en ${esc(np.label||np.name)} por $${fmt(PROMO_PRICE)}. Todos los miércoles (Masé) y jueves (Masé Crunch) de diciembre. Y en el restaurante, 2x1 en Papas Masé Crunch esos mismos días.</p><button class="popok">¡Me apunto!</button>`}</div></div>`;
   pop.querySelector(".popx").onclick=closePop;const ok=pop.querySelector(".popok");if(ok)ok.onclick=closePop;
   pop.onclick=e=>{if(e.target===pop)closePop()};setTimeout(()=>pop.classList.add("on"),600)})();
@@ -701,8 +704,8 @@ function closePop(){pop.classList.remove("on");try{sessionStorage.setItem("mase_
   const tp=promoToday(),pt=papasToday();
   const card=(img,title,days,price,today,btn,note)=>`<article class="pcard${today?" today":""}"><img src="${img}" alt="${esc(title)}" loading="lazy"><div class="pbody">${today?`<span class="ptag">¡Hoy!</span>`:""}<h3>${esc(title)}</h3><div class="pdays">📅 ${days}</div><div class="pprice">2 por $${fmt(price)}</div><p>${note}</p>${today?btn:`<button class="pbtn" disabled>Disponible ${days.toLowerCase()}</button>`}</div></article>`;
   document.getElementById("promoGrid").innerHTML=
-    PROMOS.map(p=>card(p.img,"2x1 "+(p.label||p.name),(p.day[0].toUpperCase()+p.day.slice(1))+" de diciembre",PROMO_PRICE,tp&&tp.dow===p.dow,`<button class="addpromo" data-dow="${p.dow}">+ Agregar 2x1</button>`,"Sin papas. A domicilio se suma el empaque.")).join("")
-    +card(PAPAS_IMG,"2x1 Papas Masé Crunch","Miércoles y jueves de diciembre",PAPAS.price,pt,`<button class="addpromo" data-dow="papas">+ Agregar para recoger</button>`,"Solo en punto de venta: pídelo para recoger en el restaurante (Calle 45 # 31-13).");})();
+    PROMOS.map(p=>card(p.img,"2x1 "+(p.label||p.name),(p.day[0].toUpperCase()+p.day.slice(1))+" de diciembre",PROMO_PRICE,tp&&tp.dow===p.dow,`<div class="upbtns">${papasSel()}<button class="addpromo" data-dow="${p.dow}">+ Agregar 2x1</button></div>`,`Puedes agregarles papas (+$${fmt(PAPAS_EXTRA)} c/u). A domicilio se suma el empaque.`)).join("")
+    +card(PAPAS_IMG,"2x1 Papas Masé Crunch","Miércoles y jueves de diciembre",PAPAS.price,pt,`<div class="pinfo">📍 Solo en el restaurante</div>`,"Solo para consumir en el punto de venta (Calle 45 # 31-13). No disponible para domicilio ni para llevar.");})();
 renderCart();
 const nav=document.getElementById("nav");
 document.getElementById("menuBtn").onclick=()=>nav.classList.toggle("open");
