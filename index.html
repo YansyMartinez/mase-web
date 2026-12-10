@@ -506,7 +506,8 @@ function parseAddr(s){const m=norm(s).match(/^\s*(?:av(?:enida)?\.?\s+)?([a-z]+)
 function isStreet(x,t,num,sur){const re=new RegExp("^(avenida |av\\.? )?"+t+" "+num.replace(/^(\d+)([a-z]?)$/,(m,a,b)=>a+(b?" ?"+b:""))+(sur?" sur\\b":"\\b(?! ?sur)"));
   return [x.name,...Object.values(x.namedetails||{})].some(n=>re.test(norm(n)))}
 function glines(arr){const o=[];for(const x of arr){const g=x.geojson;if(!g)continue;if(g.type==="LineString")o.push(g.coordinates);else if(g.type==="MultiLineString")o.push(...g.coordinates)}return o}
-async function street(t,num,city,sur,vb){const r=await nomi(`${VCAP[t]} ${num.toUpperCase()}${sur?" Sur":""}, ${city}`,vb);return glines(r.filter(x=>isStreet(x,t,num,sur)))}
+const inCity=(x,city)=>norm(x.display_name).split(", ").includes(norm(city));
+async function street(t,num,city,sur,vb){sur=sur&&/^(calle|diagonal)$/.test(t);const r=await nomi(`${VCAP[t]} ${num.toUpperCase()}${sur?" Sur":""}, ${city}`,vb);return glines(r.filter(x=>isStreet(x,t,num,sur)&&inCity(x,city)))}
 const KX=Math.cos(6.24*Math.PI/180)*111320,KY=110540,toXY=p=>[(p[0]+75.57)*KX,(p[1]-6.24)*KY],toLL=q=>[q[1]/KY+6.24,q[0]/KX-75.57];
 function segD(p,a,b){const dx=b[0]-a[0],dy=b[1]-a[1],L=dx*dx+dy*dy;let t=L?((p[0]-a[0])*dx+(p[1]-a[1])*dy)/L:0;t=Math.max(0,Math.min(1,t));return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy)}
 function segs(L){const s=[];for(const l of L){const q=l.map(toXY);for(let i=0;i<q.length-1;i++)s.push([q[i],q[i+1]])}return s}
@@ -531,12 +532,13 @@ async function byCross(addr,city){const p=parseAddr(addr);if(!p)return null;
       const A2=await street(p.t,p.n,city,p.sur,vb),B2=await street(t,p.c,city,p.sur,vb);ll=meet(A.concat(A2),B.concat(B2));if(ll)return ll}
     break}
   return null}
-async function byHood(h,city){if(!h)return null;const r=await nomi(`${h}, ${city}`);const x=r.find(x=>/suburb|neighbourhood|quarter|residential|administrative/.test(x.type||x.addresstype||""))||r[0];return x?[+x.lat,+x.lon]:null}
+async function byHood(h,city){if(!h)return null;const r=(await nomi(`${h}, ${city}`)).filter(x=>inCity(x,city)&&norm(x.name)===norm(h));const x=r.find(x=>/suburb|neighbourhood|quarter/.test(x.addresstype||x.type||""))||r[0];return x?[+x.lat,+x.lon]:null}
 const COBERTURA=TARIFAS[TARIFAS.length-1][0];
 function setGeo(ll,src){const m=dist(REST,ll);const t=TARIFAS.find(([r])=>m<=r);geo={ll,m,fee:t?t[1]:null,src};
   const gm=drawer.querySelector(".geomsg"),km=(m/1000).toFixed(2).replace(".",",");
-  if(t){gm.className="geomsg ok";gm.textContent=`✅ Dirección ubicada a ${km} km del restaurante. Domicilio: $${fmt(t[1])}`}
-  else{gm.className="geomsg no";gm.textContent=`⛔ Esta dirección está a ${km} km y no tiene cobertura de domicilio (máximo ${String(COBERTURA/1000).replace(".",",")} km). Puedes escoger “Recoger en el restaurante”.`}
+  const how=src==="GPS"?"Tu ubicación (GPS) está":src==="barrio"?"Tu barrio está (aproximado)":"Tu dirección está";
+  if(t){gm.className="geomsg ok";gm.textContent=`✅ ${how} a ${km} km del restaurante. Domicilio: $${fmt(t[1])}`}
+  else{gm.className="geomsg no";gm.textContent=`⛔ ${how} a ${km} km: no tiene cobertura de domicilio (máximo ${String(COBERTURA/1000).replace(".",",")} km). Puedes escoger “Recoger en el restaurante”.`}
   const d=0.004,mb=drawer.querySelector(".mapbox");
   mb.innerHTML=`<iframe title="Ubicación de entrega" loading="lazy" src="https://www.openstreetmap.org/export/embed.html?bbox=${ll[1]-d},${ll[0]-d},${ll[1]+d},${ll[0]+d}&layer=mapnik&marker=${ll[0]},${ll[1]}"></iframe><small>¿El punto no es tu casa? Toca “📍 Usar mi ubicación” o revisa la dirección. <a href="https://www.google.com/maps/dir/${REST[0]},${REST[1]}/${ll[0]},${ll[1]}" target="_blank" rel="noopener">Ver en Google Maps</a></small>`;
   renderCart()}
@@ -545,12 +547,12 @@ drawer.querySelector(".calc").onclick=async()=>{const gm=drawer.querySelector(".
   if(!a&&!h){gm.className="geomsg err";gm.textContent="Escribe tu dirección (y tu barrio, si puedes).";return}
   clearGeo();gm.textContent="Ubicando tu dirección…";renderCart();
   try{let ll=a?await byCross(a,city):null,src="dirección";if(!ll){ll=await byHood(h,city);src="barrio"}
-    if(ll)setGeo(ll,src);else{gm.className="geomsg no";gm.textContent="No pudimos ubicar esa dirección. Revísala (ej.: Calle 45 # 31-13), escribe tu barrio o toca “📍 Usar mi ubicación”."}}
+    if(ll)setGeo(ll,src);else{gm.className="geomsg no";gm.textContent=`No encontramos esa dirección en ${city}. Revisa la dirección y el municipio (ej.: Calle 45 # 31-13), escribe tu barrio o toca “📍 Usar mi ubicación”.`}}
   catch(e){gm.className="geomsg no";gm.textContent="No pudimos calcular en este momento. Toca “📍 Usar mi ubicación” o inténtalo de nuevo."}};
 drawer.querySelector(".gps").onclick=()=>{const gm=drawer.querySelector(".geomsg");if(!navigator.geolocation){gm.textContent="Tu celular no permite compartir ubicación aquí.";return}
   clearGeo();gm.textContent="Buscando tu ubicación…";
   navigator.geolocation.getCurrentPosition(p=>setGeo([p.coords.latitude,p.coords.longitude],"GPS"),()=>{gm.className="geomsg no";gm.textContent="No pudimos obtener tu ubicación. Revisa el permiso de ubicación o escribe tu dirección y toca “Calcular domicilio”."},{enableHighAccuracy:true,timeout:15000})};
-["#cAddr","#cCity","#cHood"].forEach(id=>drawer.querySelector(id).addEventListener("input",()=>{if(geo&&geo.src!=="GPS"){clearGeo();renderCart()}}));
+["#cAddr","#cCity","#cHood"].forEach(id=>["input","change"].forEach(ev=>drawer.querySelector(id).addEventListener(ev,()=>{if(geo||drawer.querySelector(".geomsg").textContent){clearGeo();renderCart()}})));
 function totals(){const deliv=drawer.querySelector("#cMode").value==="Domicilio";const sub=cart.reduce((a,x)=>a+x.q*x.price,0);
   const nc=deliv?cart.filter(x=>x.cont).reduce((a,x)=>a+x.q,0):0;const cont=nc*CONT_PRICE;const fee=deliv&&geo&&geo.fee!=null?geo.fee:0;
   return {deliv,sub,nc,cont,fee,feeKnown:!deliv||(geo&&geo.fee!=null),total:sub+cont+fee}}
