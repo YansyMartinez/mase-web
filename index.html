@@ -178,6 +178,8 @@ details.r[open] summary .plus{transform:rotate(45deg)}
 .geo{display:flex;gap:8px;flex-wrap:wrap}.geo button{font:inherit;font-weight:700;font-size:.85rem;border:2px solid var(--blue);border-radius:999px;padding:7px 12px;background:#fff;color:var(--blue);cursor:pointer}.geo .calc{background:var(--yellow)}
 .geomsg{margin:0;font-size:.85rem}.geomsg.ok{color:#1b7f3b;font-weight:700}.geomsg.no,.sendnote.red,.dom.red{color:#d00000;font-weight:700}
 .mapbox iframe{width:100%;height:170px;border:2px solid var(--blue);border-radius:12px}.mapbox small{display:block;font-size:.75rem;color:#555}.mapbox a{color:var(--blue)}
+.upsell:empty{display:none}.upsell{margin:10px 18px 0;padding:10px 12px;background:#fff6d6;border:2px dashed var(--yellow);border-radius:14px;font-size:.9rem}.upsell p{margin:0 0 8px}.upbtns{display:flex;gap:8px;flex-wrap:wrap}
+.seebeb{font:inherit;font-weight:700;cursor:pointer;border:3px solid var(--blue);background:#fff;color:var(--blue);border-radius:999px;padding:8px 14px}
 .sendnote{margin:0;font-size:.85rem;color:#555}.send:disabled{background:#b9c2b9;cursor:not-allowed}
 .tots{display:grid;gap:4px;border-top:1px dashed #d8d2c4;padding-top:8px}.tot.sm{font-size:.9rem;color:#444}.tot.big{font-size:1.25rem;color:var(--blue)}
 .toast{position:fixed;left:50%;bottom:84px;transform:translate(-50%,20px);background:var(--blue);color:#fff;padding:10px 16px;border-radius:999px;z-index:50;opacity:0;transition:.2s;font-weight:700;pointer-events:none}.toast.on{opacity:1;transform:translate(-50%,0)}
@@ -452,20 +454,21 @@ document.addEventListener("click",e=>{
   else{const cat=b.dataset.c,j=+b.dataset.j;const [n,pr]=MENU[cat][j];const sel=b.parentElement.querySelector(".opt");const k=sel?+sel.value:0;
     const tm=b.parentElement.querySelector(".term");if(tm&&!tm.value){tm.focus();tm.classList.add("need");toast("Escoge el término de la carne");return}
     const tv=tm?tm.value:"";if(tm)tm.classList.remove("need");
-    const [o,x]=OPTS[k];addItem({id:`m${cat}-${j}-${k}-${tv}`,g:"r",cont:cat===CONT_CAT,name:n+(sel?` (${o.toLowerCase()})`:"")+(tv?` (${tv.toLowerCase()})`:""),price:num(pr)+(sel?x:0)});}
+    const [o,x]=OPTS[k];addItem({id:`m${cat}-${j}-${k}-${tv}`,g:"r",c:cat,cont:cat===CONT_CAT,name:n+(sel?` (${o.toLowerCase()})`:"")+(tv?` (${tv.toLowerCase()})`:""),price:num(pr)+(sel?x:0)});}
 });
 const cartBtn=document.createElement("button");cartBtn.className="cartbtn";cartBtn.setAttribute("aria-label","Ver mi pedido");
 const drawer=document.createElement("aside");drawer.className="drawer";drawer.setAttribute("aria-label","Mi pedido");
 const shade=document.createElement("div");shade.className="shade";
 document.body.append(cartBtn,shade,drawer);
 drawer.innerHTML=`<div class="dhead"><h3>Mi pedido</h3><button class="x" aria-label="Cerrar">✕</button></div>
+<div class="upsell"></div>
 <div class="dlist"></div>
 <div class="dfoot">
  <label>Nombre<input id="cName" autocomplete="name"></label>
  <label>Entrega<select id="cMode"><option>Domicilio</option><option>Recoger en el restaurante</option></select></label>
  <div class="addr">
   <label>Dirección<input id="cAddr" autocomplete="street-address" placeholder="Ej.: Calle 45 # 31-13"></label>
-  <div class="two"><label>Municipio<select id="cCity"><option>Medellín</option><option>Envigado</option><option>Itagüí</option><option>Bello</option><option>Sabaneta</option><option>La Estrella</option><option>Copacabana</option><option>Caldas</option></select></label>
+  <div class="two"><label>Municipio<select id="cCity"><option>Medellín</option><option>Envigado</option><option>Itagüí</option><option>Bello</option><option>Sabaneta</option><option>La Estrella</option><option>Copacabana</option><option>Caldas</option><option>Girardota</option><option>Barbosa</option></select></label>
   <label>Barrio<input id="cHood" placeholder="Ej.: Buenos Aires"></label></div>
   <label>Apto, torre o referencia (opcional)<input id="cRef"></label>
   <div class="geo"><button type="button" class="calc">Calcular domicilio</button><button type="button" class="gps">📍 Usar mi ubicación</button></div>
@@ -478,7 +481,7 @@ drawer.innerHTML=`<div class="dhead"><h3>Mi pedido</h3><button class="x" aria-la
   <div class="tot sm dom-row"><span>Domicilio</span><b class="dom">Por calcular</b></div>
   <div class="tot big"><span>Total</span><b class="total">$0</b></div>
  </div>
- <p class="hint">Cobertura de domicilio: hasta 5,5 km del restaurante (Calle 45 # 31-13, Buenos Aires), medidos en radio como nuestra zona de entrega. Las salsas se entregan entre 3 y 5 días.</p>
+ <p class="hint"><b>Comida del restaurante:</b> domicilio hasta 5,5 km del restaurante (Calle 45 # 31-13, Buenos Aires). <b>Pedidos solo de salsas:</b> envío a todo el Valle de Aburrá, entre 3 y 5 días.</p>
  <label>Notas (opcional)<input id="cNote" placeholder="Ej.: sin cebolla, salsa aparte"></label>
  <p class="sendnote"></p>
  <button class="send">Enviar pedido por WhatsApp</button>
@@ -534,15 +537,21 @@ async function byCross(addr,city){const p=parseAddr(addr);if(!p)return null;
   return null}
 async function byHood(h,city){if(!h)return null;const r=(await nomi(`${h}, ${city}`)).filter(x=>inCity(x,city)&&norm(x.name)===norm(h));const x=r.find(x=>/suburb|neighbourhood|quarter/.test(x.addresstype||x.type||""))||r[0];return x?[+x.lat,+x.lon]:null}
 const COBERTURA=TARIFAS[TARIFAS.length-1][0];
-function setGeo(ll,src){const m=dist(REST,ll);const t=TARIFAS.find(([r])=>m<=r);geo={ll,m,fee:t?t[1]:null,src};
+const METRO=["medellin","envigado","itagui","bello","sabaneta","la estrella","copacabana","caldas","girardota","barbosa"];
+async function metroOf(ll){try{const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&lat=${ll[0]}&lon=${ll[1]}`).then(r=>r.json());
+  const a=r.address||{};return [a.city,a.town,a.village,a.municipality,a.county].map(norm).some(x=>METRO.includes(x))}catch(e){return null}}
+function onlySalsas(){return cart.length>0&&cart.every(x=>x.g==="s")}
+function setGeo(ll,src,metro=true){const m=dist(REST,ll);const t=TARIFAS.find(([r])=>m<=r);geo={ll,m,fee:t?t[1]:null,src,metro};
   const gm=drawer.querySelector(".geomsg"),km=(m/1000).toFixed(2).replace(".",",");
   const how=src==="GPS"?"Tu ubicación (GPS) está":src==="barrio"?"Tu barrio está (aproximado)":"Tu dirección está";
   if(t){gm.className="geomsg ok";gm.textContent=`✅ ${how} a ${km} km del restaurante. Domicilio: $${fmt(t[1])}`}
+  else if(onlySalsas()&&metro){gm.className="geomsg ok";gm.textContent=`✅ ${how} a ${km} km, dentro del Valle de Aburrá. El envío de tus salsas te lo confirmamos por WhatsApp.`}
+  else if(onlySalsas()){gm.className="geomsg no";gm.textContent=`⛔ ${how} fuera del Valle de Aburrá: no tenemos cobertura de envío para salsas.`}
   else{gm.className="geomsg no";gm.textContent=`⛔ ${how} a ${km} km: no tiene cobertura de domicilio (máximo ${String(COBERTURA/1000).replace(".",",")} km). Puedes escoger “Recoger en el restaurante”.`}
-  const d=0.004,mb=drawer.querySelector(".mapbox");
-  mb.innerHTML=`<iframe title="Ubicación de entrega" loading="lazy" src="https://www.openstreetmap.org/export/embed.html?bbox=${ll[1]-d},${ll[0]-d},${ll[1]+d},${ll[0]+d}&layer=mapnik&marker=${ll[0]},${ll[1]}"></iframe><small>¿El punto no es tu casa? Toca “📍 Usar mi ubicación” o revisa la dirección. <a href="https://www.google.com/maps/dir/${REST[0]},${REST[1]}/${ll[0]},${ll[1]}" target="_blank" rel="noopener">Ver en Google Maps</a></small>`;
+  const d=0.004,mb=drawer.querySelector(".mapbox"),key=ll.join();if(mb.dataset.ll!==key){mb.dataset.ll=key;
+  mb.innerHTML=`<iframe title="Ubicación de entrega" loading="lazy" src="https://www.openstreetmap.org/export/embed.html?bbox=${ll[1]-d},${ll[0]-d},${ll[1]+d},${ll[0]+d}&layer=mapnik&marker=${ll[0]},${ll[1]}"></iframe><small>¿El punto no es tu casa? Toca “📍 Usar mi ubicación” o revisa la dirección. <a href="https://www.google.com/maps/dir/${REST[0]},${REST[1]}/${ll[0]},${ll[1]}" target="_blank" rel="noopener">Ver en Google Maps</a></small>`}
   renderCart()}
-function clearGeo(){geo=null;drawer.querySelector(".geomsg").textContent="";drawer.querySelector(".geomsg").className="geomsg";drawer.querySelector(".mapbox").innerHTML=""}
+function clearGeo(){geo=null;drawer.querySelector(".geomsg").textContent="";drawer.querySelector(".geomsg").className="geomsg";drawer.querySelector(".mapbox").innerHTML="";drawer.querySelector(".mapbox").dataset.ll=""}
 drawer.querySelector(".calc").onclick=async()=>{const gm=drawer.querySelector(".geomsg");const a=drawer.querySelector("#cAddr").value.trim(),city=drawer.querySelector("#cCity").value,h=drawer.querySelector("#cHood").value.trim();
   if(!a&&!h){gm.className="geomsg err";gm.textContent="Escribe tu dirección (y tu barrio, si puedes).";return}
   clearGeo();gm.textContent="Ubicando tu dirección…";renderCart();
@@ -551,34 +560,43 @@ drawer.querySelector(".calc").onclick=async()=>{const gm=drawer.querySelector(".
   catch(e){gm.className="geomsg no";gm.textContent="No pudimos calcular en este momento. Toca “📍 Usar mi ubicación” o inténtalo de nuevo."}};
 drawer.querySelector(".gps").onclick=()=>{const gm=drawer.querySelector(".geomsg");if(!navigator.geolocation){gm.textContent="Tu celular no permite compartir ubicación aquí.";return}
   clearGeo();gm.textContent="Buscando tu ubicación…";
-  navigator.geolocation.getCurrentPosition(p=>setGeo([p.coords.latitude,p.coords.longitude],"GPS"),()=>{gm.className="geomsg no";gm.textContent="No pudimos obtener tu ubicación. Revisa el permiso de ubicación o escribe tu dirección y toca “Calcular domicilio”."},{enableHighAccuracy:true,timeout:15000})};
+  navigator.geolocation.getCurrentPosition(async p=>{const ll=[p.coords.latitude,p.coords.longitude];setGeo(ll,"GPS",dist(REST,ll)<=COBERTURA?true:await metroOf(ll)!==false)},()=>{gm.className="geomsg no";gm.textContent="No pudimos obtener tu ubicación. Revisa el permiso de ubicación o escribe tu dirección y toca “Calcular domicilio”."},{enableHighAccuracy:true,timeout:15000})};
 ["#cAddr","#cCity","#cHood"].forEach(id=>["input","change"].forEach(ev=>drawer.querySelector(id).addEventListener(ev,()=>{if(geo||drawer.querySelector(".geomsg").textContent){clearGeo();renderCart()}})));
 function totals(){const deliv=drawer.querySelector("#cMode").value==="Domicilio";const sub=cart.reduce((a,x)=>a+x.q*x.price,0);
   const nc=deliv?cart.filter(x=>x.cont).reduce((a,x)=>a+x.q,0):0;const cont=nc*CONT_PRICE;const fee=deliv&&geo&&geo.fee!=null?geo.fee:0;
-  return {deliv,sub,nc,cont,fee,feeKnown:!deliv||(geo&&geo.fee!=null),total:sub+cont+fee}}
+  const so=onlySalsas(),addr=!!drawer.querySelector("#cAddr").value.trim();
+  /* comida o mixto: solo dentro del radio; solo salsas: todo el Valle de Aburrá (envío por confirmar fuera del radio) */
+  const ok=!deliv||(geo&&geo.fee!=null)||(so&&(addr||geo)&&(!geo||geo.metro!==false));
+  const out=deliv&&geo&&geo.fee==null&&!(so&&geo.metro!==false);
+  return {deliv,sub,nc,cont,fee,so,ok,out,feeKnown:!deliv||(geo&&geo.fee!=null),total:sub+cont+fee}}
+drawer.querySelector(".upsell").addEventListener("click",e=>{if(!e.target.closest(".seebeb"))return;closeCart();const b=[...document.querySelectorAll("#tabs .tab")].find(t=>t.textContent.trim()==="Bebidas");if(b){b.click();document.getElementById("carta").scrollIntoView({behavior:"smooth"})}});
 drawer.querySelector(".clear").onclick=()=>{cart=[];save();renderCart()};
 dlist.addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(!b)return;const it=cart.find(x=>x.id===b.dataset.id);if(!it)return;
   if(b.dataset.a==="+")it.q++;else it.q--; if(it.q<=0)cart=cart.filter(x=>x!==it);save();renderCart()});
 function renderCart(){
+  if(geo&&!renderCart.busy){renderCart.busy=1;const g=geo;setGeo(g.ll,g.src,g.metro);renderCart.busy=0;return}
   const n=cart.reduce((a,x)=>a+x.q,0),t=cart.reduce((a,x)=>a+x.q*x.price,0);
   cartBtn.innerHTML=`🛒 Mi pedido <span>${n}</span>`;cartBtn.style.display=n?"":"none";
   const grp=(g,title)=>{const xs=cart.filter(x=>x.g===g);return xs.length?`<div class="gt">${title}</div>`+xs.map(x=>`<div class="ln"><div><b>${esc(x.name)}</b><small>$${fmt(x.price)} c/u</small></div><div class="qty"><button data-a="-" data-id="${esc(x.id)}" aria-label="Quitar uno">−</button><span>${x.q}</span><button data-a="+" data-id="${esc(x.id)}" aria-label="Agregar uno">+</button></div><b class="lt">$${fmt(x.q*x.price)}</b></div>`).join(""):""};
   dlist.innerHTML=n?grp("r","Restaurante 🍔")+grp("s","Salsas artesanales 🫙"):`<p class="empty">Tu pedido está vacío. Agrega platos de la carta o salsas.</p>`;
+  const food=cart.some(x=>x.g==="r"),hasAros=cart.some(x=>/^Aros de cebolla/.test(x.name)),hasBeb=cart.some(x=>x.c==="Bebidas");
+  const up=drawer.querySelector(".upsell");
+  up.innerHTML=food&&(!hasAros||!hasBeb)?`<p>😋 <b>¿Lo acompañas?</b> ${!hasAros&&!hasBeb?"Unos aros de cebolla apanados o una bebida bien fría le quedan perfectos a tu pedido.":!hasAros?"Unos aros de cebolla apanados le quedan perfectos a tu pedido.":"Una bebida bien fría le queda perfecta a tu pedido."}</p><div class="upbtns">${!hasAros?`<button class="add" data-c="Entradas y vasitos" data-j="${MENU["Entradas y vasitos"].findIndex(x=>/^Aros de cebolla/.test(x[0]))}">+ Aros de cebolla $${MENU["Entradas y vasitos"].find(x=>/^Aros de cebolla/.test(x[0]))[1]}</button>`:""}${!hasBeb?`<button class="seebeb">🥤 Ver bebidas</button>`:""}</div>`:"";
   const T=totals();drawer.querySelector(".sub").textContent="$"+fmt(T.sub);
   drawer.querySelector(".cont-row").style.display=T.nc?"":"none";drawer.querySelector(".cont").textContent=`${T.nc} x $${fmt(CONT_PRICE)} = $${fmt(T.cont)}`;
   drawer.querySelector(".dom-row").style.display=T.deliv?"":"none";drawer.querySelector(".dom").textContent=geo?(geo.fee!=null?"$"+fmt(geo.fee):"Por confirmar"):"Por calcular";
-  drawer.querySelector(".dom").textContent=!T.deliv?"":!geo?"Por calcular":geo.fee!=null?"$"+fmt(geo.fee):"Sin cobertura";
-  drawer.querySelector(".dom").classList.toggle("red",!!(geo&&geo.fee==null));
+  drawer.querySelector(".dom").textContent=!T.deliv?"":geo&&geo.fee!=null?"$"+fmt(geo.fee):T.out?"Sin cobertura":T.so?"Por confirmar":"Por calcular";
+  drawer.querySelector(".dom").classList.toggle("red",T.out);
   drawer.querySelector(".total").textContent="$"+fmt(T.total)+(T.feeKnown||geo?"":" + domicilio");
-  const blk=n&&T.deliv&&!(geo&&geo.fee!=null),sn=drawer.querySelector(".sendnote");
+  const blk=n&&!T.ok,sn=drawer.querySelector(".sendnote");
   drawer.querySelector(".send").disabled=!n||blk;
-  sn.className="sendnote"+(geo&&geo.fee==null?" red":"");
-  sn.textContent=!blk?"":geo?"⛔ Tu dirección está fuera de nuestra zona de cobertura de domicilio. Escoge “Recoger en el restaurante” para continuar.":"Calcula el domicilio (o usa tu ubicación) para poder enviar el pedido.";
+  sn.className="sendnote"+(T.out?" red":"");
+  sn.textContent=!blk?"":T.out&&T.so?"⛔ Tu dirección está fuera del Valle de Aburrá: no tenemos cobertura de envío para salsas.":T.so?"Escribe tu dirección para enviar el pedido.":T.out?"⛔ Tu dirección está fuera de nuestra zona de cobertura de domicilio. Escoge “Recoger en el restaurante” para continuar.":"Calcula el domicilio (o usa tu ubicación) para poder enviar el pedido.";
 }
 let tt;function toast(name){let el=document.querySelector(".toast");if(!el){el=document.createElement("div");el.className="toast";document.body.append(el)}
   el.textContent=name;el.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>el.classList.remove("on"),1800)}
 drawer.querySelector(".send").onclick=()=>{
-  const T0=totals();if(!cart.length||(T0.deliv&&!(geo&&geo.fee!=null)))return;
+  const T0=totals();if(!cart.length||!T0.ok)return;
   const r=cart.filter(x=>x.g==="r"),sl=cart.filter(x=>x.g==="s");
   const v=id=>drawer.querySelector(id).value.trim();
   const mode=v("#cMode");
@@ -589,7 +607,7 @@ drawer.querySelector(".send").onclick=()=>{
   const T=totals();
   m+=`\n\nSubtotal: $${fmt(T.sub)}`;
   if(T.nc)m+=`\nContenedores (carnes y ensaladas): ${T.nc} x $${fmt(CONT_PRICE)} = $${fmt(T.cont)}`;
-  if(T.deliv)m+=`\nDomicilio (${(geo.m/1000).toFixed(2).replace(".",",")} km): $${fmt(geo.fee)}`;
+  if(T.deliv)m+=geo&&geo.fee!=null?`\nDomicilio (${(geo.m/1000).toFixed(2).replace(".",",")} km): $${fmt(geo.fee)}`:`\nEnvío de salsas: por confirmar${geo?` (${(geo.m/1000).toFixed(2).replace(".",",")} km)`:""}`;
   m+=`\n*Total: $${fmt(T.total)}${T.feeKnown?"":" + domicilio"}*`;
   if(v("#cName"))m+=`\n\nNombre: ${v("#cName")}`;
   m+=`\nEntrega: ${mode}`;
