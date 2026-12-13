@@ -163,7 +163,7 @@ details.r[open] summary .plus{transform:rotate(45deg)}
 .visit{margin-top:22px;background:#fff;border:4px solid var(--yellow);border-radius:24px;padding:24px;display:grid;grid-template-columns:auto 1fr auto;gap:20px;align-items:center;box-shadow:0 0 0 3px var(--blue)}
 .visit .pin{width:64px;height:64px;border-radius:50%;background:var(--blue2);border:4px solid var(--yellow);display:grid;place-items:center;color:#fff}
 @media(max-width:700px){.visit{grid-template-columns:1fr;text-align:center}.visit .pin{margin:0 auto}}
-.addrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+.addrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}.adds{width:100%;order:5}.adds summary{display:inline-block;cursor:pointer;list-style:none;border:2px solid var(--blue);border-radius:999px;padding:7px 12px;background:#fff;color:var(--blue);font-weight:700;font-size:.9rem}.adds summary::-webkit-details-marker{display:none}.adds[open] summary{background:var(--blue);color:#fff}.addl{display:grid;gap:6px;margin-top:8px;padding:10px 12px;background:#fff8e1;border:2px dashed var(--yellow);border-radius:14px}.addl label{display:flex;gap:8px;align-items:center;font-size:.9rem;cursor:pointer}.addl input{width:18px;height:18px;accent-color:var(--blue)}.addl em{margin-left:auto;font-style:normal;font-weight:700;color:var(--blue)}.addrow .add{order:9}
 .add{font:inherit;font-weight:700;cursor:pointer;border:3px solid var(--blue);background:var(--yellow);color:var(--blue);border-radius:999px;padding:8px 14px}
 .add:hover{background:var(--blue);color:#fff}
 .beb[hidden]{display:none}.opt,.beb{font:inherit;border:2px solid var(--blue);border-radius:999px;padding:7px 10px;background:#fff;color:var(--blue)}
@@ -470,6 +470,14 @@ const SALSAS=[
 const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const OPTS=[["Sola",0],["Con papas",3500],["En combo",7500]];
 const COMBO_BEB=["Coca-Cola Original","Coca-Cola Zero","H2O Lima Limón","Canada Dry","Quatro","Bretaña","Agua con gas","Agua sin gas"];
+/* Adiciones sugeridas por plato (precios desde la pestaña Adiciones de la carta) */
+function addsFor(cat,n){const S="Porción de salsa de la casa",Q=["Queso mozzarella","Queso cheddar","Queso asado","Queso crema","Tocineta"];
+  if(cat==="Hamburguesas")return ["Carne de hamburguesa","Pollo crunch",...Q,"Cambiar papas por 5 aros de cebolla",S];
+  if(cat==="Papas")return ["Pollo crunch","Salchicha",...Q,S];
+  if(cat==="Carnes y ensaladas")return /^Ensalada/.test(n)?["Pollo crunch","Queso mozzarella",S]:/^Pechuga/.test(n)?["Arepa con mozzarella","Porción de ensalada",S]:["Cambiar ensalada por papas","Arepa con mozzarella","Porción de ensalada",S];
+  if(cat==="Entradas y vasitos")return [...(/pollo apanado|chicharr/i.test(n)?["Miel picante Masé en tu vasito"]:[]),"Queso mozzarella","Queso cheddar","Tocineta",S];
+  return []}
+function addPrice(a){const r=(MENU.Adiciones||[]).find(x=>x[0]===a);return r?num(r[1]):null}
 const TERMS=["Término medio","Tres cuartos","Bien hecha"],TERM_ITEMS=["Solomo","Churrasco"];
 const CONT_CAT="Carnes y ensaladas",CONT_PRICE=2000,CONT_ITEMS=["Solomo","Churrasco","Pechuga a la plancha"]; /* contenedor solo a domicilio */
 const REST=[6.23838,-75.55525]; /* Calle 45 # 31-13 */
@@ -478,7 +486,9 @@ function addMenuHTML(cat,j){
   const sel=cat==="Hamburguesas"?`<select class="opt" aria-label="Acompañamiento">${OPTS.map(([o,x],k)=>`<option value="${k}">${o}${x?` (+$${fmt(x)})`:""}</option>`).join("")}</select><select class="beb" hidden aria-label="Bebida del combo"><option value="">🥤 ¿Qué bebida?</option>${COMBO_BEB.map(d=>`<option>${d}</option>`).join("")}</select>`:"";
   const term=TERM_ITEMS.includes(MENU[cat][j][0])?`<select class="term" aria-label="Término de la carne"><option value="">¿Término?</option>${TERMS.map(t=>`<option>${t}</option>`).join("")}</select>`:"";
   const cn=CONT_ITEMS.includes(MENU[cat][j][0])?`<small class="contnote">+ $${fmt(CONT_PRICE)} de contenedor si es a domicilio</small>`:"";
-  return `${cn}<div class="addrow">${sel}${term}<button class="add" data-c="${esc(cat)}" data-j="${j}">+ Agregar</button></div>`;
+  const al=addsFor(cat,MENU[cat][j][0]).filter(a=>addPrice(a)!=null);
+  const ad=al.length?`<details class="adds"><summary>➕ Adiciones</summary><div class="addl">${al.map(a=>`<label><input type="checkbox" value="${esc(a)}"><span>${a}</span><em>+$${fmt(addPrice(a))}</em></label>`).join("")}</div></details>`:"";
+  return `${cn}<div class="addrow">${sel}${term}${ad}<button class="add" data-c="${esc(cat)}" data-j="${j}">+ Agregar</button></div>`;
 }
 const tabs=document.getElementById("tabs"),panels=document.getElementById("panels");
 Object.keys(MENU).forEach((cat,i)=>{
@@ -510,7 +520,11 @@ document.addEventListener("click",e=>{
     const tv=tm?tm.value:"";if(tm)tm.classList.remove("need");
     const bb=b.parentElement.querySelector(".beb"),isC=sel&&OPTS[k][0]==="En combo";if(isC&&!bb.value){bb.focus();bb.classList.add("need");toast("Escoge la bebida del combo");return}
     const bv=isC?bb.value:"";if(bb)bb.classList.remove("need");
-    const [o,x]=OPTS[k];addItem({id:`m${cat}-${j}-${k}-${tv}-${bv}`,g:"r",c:cat,cont:CONT_ITEMS.includes(n),name:n+(sel?` (${o.toLowerCase()}${bv?" con "+bv:""})`:"")+(tv?` (${tv.toLowerCase()})`:""),price:num(pr)+(sel?x:0)});}
+    const adb=b.parentElement.querySelector(".adds"),ads=adb?[...adb.querySelectorAll("input:checked")].map(i=>i.value):[];
+    if(sel&&k===0&&ads.includes("Cambiar papas por 5 aros de cebolla")){adb.open=true;toast("Para cambiar papas por aros, pídela con papas o en combo");return}
+    const adSum=ads.reduce((t,a)=>t+addPrice(a),0);
+    const [o,x]=OPTS[k];addItem({id:`m${cat}-${j}-${k}-${tv}-${bv}-${ads.join("|")}`,g:"r",c:cat,cont:CONT_ITEMS.includes(n),name:n+(sel?` (${o.toLowerCase()}${bv?" con "+bv:""})`:"")+(tv?` (${tv.toLowerCase()})`:"")+(ads.length?` + ${ads.join(", ").toLowerCase()}`:""),price:num(pr)+(sel?x:0)+adSum});
+    if(adb){adb.querySelectorAll("input:checked").forEach(i=>i.checked=false);adb.open=false}}
 });
 const cartBtn=document.createElement("button");cartBtn.className="cartbtn";cartBtn.setAttribute("aria-label","Ver mi pedido");
 const drawer=document.createElement("aside");drawer.className="drawer";drawer.setAttribute("aria-label","Mi pedido");
