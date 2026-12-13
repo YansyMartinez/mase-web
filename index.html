@@ -743,7 +743,7 @@ const pop=document.createElement("div");pop.className="pop";pop.setAttribute("ro
 function closePop(){pop.classList.remove("on");try{sessionStorage.setItem("mase_pop",bogNow().d)}catch(e){}}
 (function showPop(){const tp=promoToday(),np=!tp&&nextPromo(),p=tp||np;
   try{if(sessionStorage.getItem("mase_pop")==String(bogNow().d))return}catch(e){}
-  const PK=MENU["Picadas de temporada"]||[],PKI=["img/picada_personal.jpg","img/picada_familiar.jpg"];
+  const PK=MENU["Picadas de temporada"]||[],PKI=["img/picada%20g.jpeg","img/picada%20p.jpeg"];
   const pk=PK.length?`<div class="pk"><h3>🔥 Picadas de temporada</h3><p class="pks">¡Todos los días en Masé! Para compartir o darte gusto.</p><div class="pkg">${PK.map(([n,pr,d],j)=>`<div class="pkc"><img src="${PKI[j]||""}" alt="${esc(n)}: ${esc(d)} $${pr}" onerror="this.outerHTML='<div class=ph>${esc(n)}<br>$${pr}</div>'"><b>${esc(n)} · $${pr}</b><button class="add" data-c="Picadas de temporada" data-j="${j}">+ Agregar</button></div>`).join("")}</div></div>`:"";
   if(!pk&&!p)return;
   pop.innerHTML=`<div class="popin"><button class="popx" aria-label="Cerrar">✕</button>${pk}
