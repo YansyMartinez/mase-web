@@ -198,7 +198,7 @@ details.r[open] summary .plus{transform:rotate(45deg)}
 .dz .popin{padding:18px 16px 16px}.dz h3{margin:0 0 4px;padding:0 34px;font-family:"Lilita One",Poppins,sans-serif;color:var(--blue);font-size:1.5rem;text-align:center}.dz .dsub{margin:0 0 12px;text-align:center;font-size:.92rem}.dzl{display:grid;gap:8px}.dzi{display:flex;gap:10px;align-items:center;border:2px solid var(--yellow);border-radius:14px;padding:9px 10px;background:#fffaf0}.dzi div{flex:1;min-width:0}.dzi b{display:block;color:var(--blue)}.dzi small{display:block;font-size:.8rem;line-height:1.25;color:#444}.dzi .add{flex:none;white-space:nowrap}.dzi .add.done{background:var(--blue);color:#fff}.dzf{display:grid;gap:8px;margin-top:14px}.dzf button{font:inherit;font-weight:700;cursor:pointer;border-radius:999px;padding:11px 14px}.dzgo{background:#25D366;color:#fff;border:3px solid #fff;box-shadow:0 0 0 2px #25D366}.dzno{background:none;border:0;color:var(--blue);text-decoration:underline}
 .popfoot{padding:12px 16px 16px;text-align:center}.popfoot p{margin:0 0 10px;font-size:.95rem}
 .addpromo,.popok{font:inherit;font-weight:700;cursor:pointer;border:3px solid var(--blue);background:var(--yellow);color:var(--blue);border-radius:999px;padding:10px 18px}
-.pk{padding:16px 14px 6px;text-align:center}.pk h3{margin:0;padding:0 30px;font-family:"Lilita One",Poppins,sans-serif;color:var(--blue);font-size:1.45rem;line-height:1.1}.pk .pks{margin:4px 0 10px;font-size:.88rem}.pkg{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pkc{display:flex;flex-direction:column;gap:6px;align-items:stretch}.pkc img{width:100%;height:auto;border-radius:12px;border:3px solid var(--yellow)}.pkc .ph{aspect-ratio:9/16;border-radius:12px;background:var(--blue);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:700;padding:8px}.pkc b{color:var(--blue);font-size:.95rem;line-height:1.15}.pkc .add{font-size:.85rem;padding:8px 6px}.pkc .add.done{background:var(--blue);color:#fff}.pop .pk+.popfoot{border-top:2px dashed var(--yellow);margin-top:8px}.popfoot .pimg{display:block;width:62%;max-width:220px;height:auto;margin:0 auto 8px;border-radius:12px}
+.pk{padding:16px 14px 6px;text-align:center}.pk h3{margin:0;padding:0 30px;font-family:"Lilita One",Poppins,sans-serif;color:var(--blue);font-size:1.45rem;line-height:1.1}.pk .pks{margin:4px 0 10px;font-size:.88rem}.pkg{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pkc:nth-child(3):last-child{grid-column:1/-1;width:52%;justify-self:center}.pkc .term{width:100%;font-size:.85rem}.pkc{display:flex;flex-direction:column;gap:6px;align-items:stretch}.pkc img{width:100%;height:auto;border-radius:12px;border:3px solid var(--yellow)}.pkc .ph{aspect-ratio:9/16;border-radius:12px;background:var(--blue);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:700;padding:8px}.pkc b{color:var(--blue);font-size:.95rem;line-height:1.15}.pkc .add{font-size:.85rem;padding:8px 6px}.pkc .add.done{background:var(--blue);color:#fff}.pop .pk+.popfoot{border-top:2px dashed var(--yellow);margin-top:8px}.popfoot .pimg{display:block;width:62%;max-width:220px;height:auto;margin:0 auto 8px;border-radius:12px}
 .popextra{margin-top:14px;border-top:2px dashed var(--yellow);padding-top:12px}.popextra img{display:block;width:70%;max-width:240px;height:auto;margin:0 auto 8px;border-radius:12px}
 #promos{background:var(--yellow)}#promos h2{color:var(--blue)}
 .promo-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px;margin-top:18px}
@@ -406,9 +406,10 @@ details.r[open] summary .plus{transform:rotate(45deg)}
 <script>
 const WA="https://wa.me/573025480710?text=Hola%2C%20quiero%20pedir%20mis%20salsas%20%F0%9F%AB%99";
 const MENU={
-"Picadas de temporada":[
+"Especiales de temporada":[
 ["Picada personal","40.000","Chorizo, chicharrón, morcilla, papas a la francesa y arepa."],
-["Picada familiar","95.000","Chorizo, chicharrón, morcilla, papas a la francesa, arepa, solomo y pollo crunch Masé."]],
+["Picada familiar","95.000","Chorizo, chicharrón, morcilla, papas a la francesa, arepa, solomo y pollo crunch Masé."],
+["Hamburguesa de pollo Spicy Honey BBQ o Miel Mostaza","22.000","Hamburguesa de pollo. Escoge tu salsa: Spicy Honey BBQ o miel mostaza. En el restaurante o a domicilio."]],
 "Hamburguesas":[
 ["Sandwich Crunch","20.000","Pan artesanal, pollo crunch Masé, lechuga, cebolla, tomate, pesto Masé y nuestras salsas de la casa.","Recomendado"],
 ["Hamburguesa Masé","29.000","Pan artesanal, carne 100% artesanal, queso crema, queso mozzarella, cebolla crunch, tocineta, tomate y salsas de la casa.","Recomendado"],
@@ -462,9 +463,9 @@ const MENU={
 ["Cambiar ensalada por papas","3.500","En carnes."],["Arepa con mozzarella","3.500",""],["Porción de ensalada","3.500",""],
 ["Miel picante Masé en tu vasito","2.000","Para los vasitos de trozos de pollo o de chicharrón."]]
 };
-/* Picadas de temporada: visibles hasta el 31 de diciembre de 2026 (hora de Bogotá). Llevan contenedor sin costo adicional. */
-const PICADAS_END="2026-12-31";
-(function(){const p=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Bogota",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());if(p>PICADAS_END)delete MENU["Picadas de temporada"]})();
+/* Especiales de temporada (picadas y hamburguesa a $22.000): visibles hasta el 31 de diciembre de 2026 (hora de Bogotá). Las picadas llevan contenedor sin costo adicional. */
+const PICADAS_END="2026-12-31",BURGER_IMG="img/hambuguesa_spacy_honey_bbq_o_miel_mostaza.jpeg";
+(function(){const p=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Bogota",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());if(p>PICADAS_END)delete MENU["Especiales de temporada"]})();
 const SALSAS=[
 ["ajo","Salsa de Ajo","Cremosa y deliciosa","Con el sabor auténtico del ajo fresco. Para untar o acompañar lo de todos los días.",["Carnes","Papas","Arepas","Para untar"],[["200 g","14.000"]]],
 ["pesto","Pesto de Oliva","Cremoso y aromático","Frutos secos, albahaca y aceite de oliva extravirgen, en un pesto lleno de carácter.",["Pastas","Panes","Carnes","Papas"],[["245 g","35.000"]]],
@@ -480,19 +481,21 @@ const OPTS=[["Sola",0],["Con papas",3500],["En combo",7500]];
 const COMBO_BEB=["Coca-Cola Original","Coca-Cola Zero","H2O Lima Limón","Canada Dry","Quatro","Bretaña","Agua con gas","Agua sin gas"];
 /* Adiciones sugeridas por plato (precios desde la pestaña Adiciones de la carta) */
 function addsFor(cat,n){const S="Porción de salsa de la casa",Q=["Queso mozzarella","Queso cheddar","Queso asado","Queso crema","Tocineta"];
-  if(cat==="Hamburguesas")return ["Carne de hamburguesa","Pollo crunch",...Q,"Cambiar papas por 5 aros de cebolla",S];
+  if(cat==="Hamburguesas"||/^Hamburguesa/.test(n))return ["Carne de hamburguesa","Pollo crunch",...Q,"Cambiar papas por 5 aros de cebolla",S];
   if(cat==="Papas")return ["Pollo crunch","Salchicha",...Q,S];
   if(cat==="Carnes y ensaladas")return /^Ensalada/.test(n)?["Pollo crunch","Queso mozzarella",S]:/^Pechuga/.test(n)?["Arepa con mozzarella","Porción de ensalada",S]:["Cambiar ensalada por papas","Arepa con mozzarella","Porción de ensalada",S];
   if(cat==="Entradas y vasitos")return [...(/pollo apanado|chicharr/i.test(n)?["Miel picante Masé en tu vasito"]:[]),"Queso mozzarella","Queso cheddar","Tocineta",S];
   return []}
 function addPrice(a){const r=(MENU.Adiciones||[]).find(x=>x[0]===a);return r?num(r[1]):null}
 const TERMS=["Término medio","Tres cuartos","Bien hecha"],TERM_ITEMS=["Solomo","Churrasco"];
+const CHOICES={"Solomo":["¿Término?",TERMS,"Escoge el término de la carne"],"Churrasco":["¿Término?",TERMS,"Escoge el término de la carne"],"Hamburguesa de pollo Spicy Honey BBQ o Miel Mostaza":["¿Qué salsa?",["Spicy Honey BBQ","Miel mostaza"],"Escoge la salsa de tu hamburguesa",v=>"Hamburguesa de pollo "+(v==="Miel mostaza"?"Miel Mostaza":v)]};
+function choiceSel(n){const c=CHOICES[n];return c?`<select class="term" aria-label="${c[0]}" data-msg="${c[2]}"><option value="">${c[0]}</option>${c[1].map(t=>`<option>${t}</option>`).join("")}</select>`:""}
 const CONT_CAT="Carnes y ensaladas",CONT_PRICE=2000,CONT_ITEMS=["Solomo","Churrasco","Pechuga a la plancha"]; /* contenedor solo a domicilio */
 const REST=[6.23838,-75.55525]; /* Calle 45 # 31-13 */
 const TARIFAS=[[500,2000],[1000,4000],[2000,6000],[3000,8000],[5000,12000],[5500,13000]];
 function addMenuHTML(cat,j){
-  const sel=cat==="Hamburguesas"?`<select class="opt" aria-label="Acompañamiento">${OPTS.map(([o,x],k)=>`<option value="${k}">${o}${x?` (+$${fmt(x)})`:""}</option>`).join("")}</select><select class="beb" hidden aria-label="Bebida del combo"><option value="">🥤 ¿Qué bebida?</option>${COMBO_BEB.map(d=>`<option>${d}</option>`).join("")}</select>`:"";
-  const term=TERM_ITEMS.includes(MENU[cat][j][0])?`<select class="term" aria-label="Término de la carne"><option value="">¿Término?</option>${TERMS.map(t=>`<option>${t}</option>`).join("")}</select>`:"";
+  const sel=cat==="Hamburguesas"||/^Hamburguesa/.test(MENU[cat][j][0])?`<select class="opt" aria-label="Acompañamiento">${OPTS.map(([o,x],k)=>`<option value="${k}">${o}${x?` (+$${fmt(x)})`:""}</option>`).join("")}</select><select class="beb" hidden aria-label="Bebida del combo"><option value="">🥤 ¿Qué bebida?</option>${COMBO_BEB.map(d=>`<option>${d}</option>`).join("")}</select>`:"";
+  const term=choiceSel(MENU[cat][j][0]);
   const cn=CONT_ITEMS.includes(MENU[cat][j][0])?`<small class="contnote">+ $${fmt(CONT_PRICE)} de contenedor si es a domicilio</small>`:"";
   const al=addsFor(cat,MENU[cat][j][0]).filter(a=>addPrice(a)!=null);
   const ad=al.length?`<details class="adds"><summary>➕ Adiciones</summary><div class="addl">${al.map(a=>`<label><input type="checkbox" value="${esc(a)}"><span>${a}</span><em>+$${fmt(addPrice(a))}</em></label>`).join("")}</div></details>`:"";
@@ -524,14 +527,14 @@ document.addEventListener("click",e=>{
   if(b.dataset.s!==undefined){const [k,n,,, ,sizes]=SALSAS[+b.dataset.s];const [sz,p]=sizes[+b.dataset.z];
     addItem({id:`s${b.dataset.s}-${b.dataset.z}`,g:"s",name:`${n} ${sz}`,price:num(p)});}
   else{const cat=b.dataset.c,j=+b.dataset.j;const [n,pr]=MENU[cat][j];const sel=b.parentElement.querySelector(".opt");const k=sel?+sel.value:0;
-    const tm=b.parentElement.querySelector(".term");if(tm&&!tm.value){tm.focus();tm.classList.add("need");toast("Escoge el término de la carne");return}
+    const tm=b.parentElement.querySelector(".term");if(tm&&!tm.value){tm.focus();tm.classList.add("need");toast(tm.dataset.msg||"Escoge una opción");return}
     const tv=tm?tm.value:"";if(tm)tm.classList.remove("need");
     const bb=b.parentElement.querySelector(".beb"),isC=sel&&OPTS[k][0]==="En combo";if(isC&&!bb.value){bb.focus();bb.classList.add("need");toast("Escoge la bebida del combo");return}
     const bv=isC?bb.value:"";if(bb)bb.classList.remove("need");
     const adb=b.parentElement.querySelector(".adds"),ads=adb?[...adb.querySelectorAll("input:checked")].map(i=>i.value):[];
     if(sel&&k===0&&ads.includes("Cambiar papas por 5 aros de cebolla")){adb.open=true;toast("Para cambiar papas por aros, pídela con papas o en combo");return}
     const adSum=ads.reduce((t,a)=>t+addPrice(a),0);
-    const [o,x]=OPTS[k];addItem({id:`m${cat}-${j}-${k}-${tv}-${bv}-${ads.join("|")}`,g:"r",c:cat,cont:CONT_ITEMS.includes(n),name:n+(sel?` (${o.toLowerCase()}${bv?" con "+bv:""})`:"")+(tv?` (${tv.toLowerCase()})`:"")+(ads.length?` + ${ads.join(", ").toLowerCase()}`:""),price:num(pr)+(sel?x:0)+adSum});
+    const [o,x]=OPTS[k];addItem({id:`m${cat}-${j}-${k}-${tv}-${bv}-${ads.join("|")}`,g:"r",c:cat,cont:CONT_ITEMS.includes(n),name:(CHOICES[n]&&CHOICES[n][3]?CHOICES[n][3](tv):n)+(sel?` (${o.toLowerCase()}${bv?" con "+bv:""})`:"")+(tv&&!(CHOICES[n]&&CHOICES[n][3])?` (${tv.toLowerCase()})`:"")+(ads.length?` + ${ads.join(", ").toLowerCase()}`:""),price:num(pr)+(sel?x:0)+adSum});
     if(adb){adb.querySelectorAll("input:checked").forEach(i=>i.checked=false);adb.open=false}}
 });
 const cartBtn=document.createElement("button");cartBtn.className="cartbtn";cartBtn.setAttribute("aria-label","Ver mi pedido");
@@ -754,8 +757,8 @@ const pop=document.createElement("div");pop.className="pop";pop.setAttribute("ro
 function closePop(){pop.classList.remove("on");try{sessionStorage.setItem("mase_pop",bogNow().d)}catch(e){}}
 (function showPop(){const tp=promoToday(),np=!tp&&nextPromo(),p=tp||np;
   try{if(sessionStorage.getItem("mase_pop")==String(bogNow().d))return}catch(e){}
-  const PK=MENU["Picadas de temporada"]||[],PKI=["img/picada%20g.jpeg","img/picada%20p.jpeg"];
-  const pk=PK.length?`<div class="pk"><h3>🔥 Picadas de temporada</h3><p class="pks">¡Todos los días en Masé! Para compartir o darte gusto.</p><div class="pkg">${PK.map(([n,pr,d],j)=>`<div class="pkc"><img src="${PKI[j]||""}" alt="${esc(n)}: ${esc(d)} $${pr}" onerror="this.outerHTML='<div class=ph>${esc(n)}<br>$${pr}</div>'"><b>${esc(n)} · $${pr}</b><button class="add" data-c="Picadas de temporada" data-j="${j}">+ Agregar</button></div>`).join("")}</div></div>`:"";
+  const PK=MENU["Especiales de temporada"]||[],PKI=["img/picada%20g.jpeg","img/picada%20p.jpeg",BURGER_IMG];
+  const pk=PK.length?`<div class="pk"><h3>🔥 Especiales de temporada</h3><p class="pks">¡Todos los días en Masé, en el restaurante o a domicilio!</p><div class="pkg">${PK.map(([n,pr,d],j)=>`<div class="pkc"><img src="${PKI[j]||""}" alt="${esc(n)}: ${esc(d)} $${pr}" onerror="this.outerHTML='<div class=ph>${esc(n)}<br>$${pr}</div>'"><b>${esc(n)} · $${pr}</b>${choiceSel(n)}<button class="add" data-c="Especiales de temporada" data-j="${j}">+ Agregar</button></div>`).join("")}</div></div>`:"";
   if(!pk&&!p)return;
   pop.innerHTML=`<div class="popin"><button class="popx" aria-label="Cerrar">✕</button>${pk}
   ${!p?`<div class="popfoot"><button class="popok">Seguir viendo la carta</button></div>`:`<div class="popfoot">${tp?`<img class="pimg" src="${p.img}" alt="2x1 ${esc(p.label||p.name)} por $${fmt(PROMO_PRICE)}"><p><b>¡Hoy ${tp.day}!</b> Dos ${esc((tp.label||tp.name).replace(/^Hamburguesa/,"Hamburguesas"))} por $${fmt(PROMO_PRICE)}. Puedes agregarles papas (+$${fmt(PAPAS_EXTRA)} c/u). Para domicilio se suma el empaque.</p><div class="upbtns" style="justify-content:center">${papasSel()}<button class="addpromo" data-dow="${tp.dow}">¡Lo quiero! Agregar 2x1</button></div>
