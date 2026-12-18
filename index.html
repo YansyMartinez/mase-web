@@ -801,7 +801,8 @@ function closePop(){pop.classList.remove("on");try{sessionStorage.setItem("mase_
   const parts=[];
   if(cl)parts.push(`<div class="psec closed">${cl.html}</div>`);
   if(tp)parts.push(`<div class="psec ptop"><h3>🔥 Promo de hoy ${tp.day}</h3><img class="pimg" src="${tp.img}" alt="${esc(ptitle(tp))} por $${fmt(pprice(tp))}" onerror="this.remove()"><p><b>${esc(tp.two)} por $${fmt(pprice(tp))}.</b> Puedes agregarles papas (+$${fmt(PAPAS_EXTRA)} c/u). ${pemp(tp)}</p><div class="upbtns" style="justify-content:center">${papasSel()}<button class="addpromo" data-dow="${tp.dow}">¡Lo quiero! Agregar</button></div></div>`);
-  if(pt)parts.push(`<div class="psec popextra"><img src="${PAPAS_IMG}" alt="2x1 Papas Masé Crunch, miércoles y jueves, solo en punto de venta"><p>🍟 <b>Y si vienes al restaurante:</b> hoy también hay 2x1 en Papas Masé Crunch por $${fmt(PAPAS.price)}. Solo para consumir en el punto de venta (Calle 45 # 31-13).</p></div>`);
+  /* 2x1 Papas Masé Crunch retirado del rompe pantalla (sigue en la sección Promociones) */
+  if(false&&pt)parts.push(`<div class="psec popextra"><img src="${PAPAS_IMG}" alt="2x1 Papas Masé Crunch, miércoles y jueves, solo en punto de venta"><p>🍟 <b>Y si vienes al restaurante:</b> hoy también hay 2x1 en Papas Masé Crunch por $${fmt(PAPAS.price)}. Solo para consumir en el punto de venta (Calle 45 # 31-13).</p></div>`);
   if(hb.length)parts.push(`<div class="psec pk"><h3>🍔 ¡Por solo $${hb[0][0][1]}!</h3><p class="pks">En el restaurante o a domicilio.</p><div class="pkg one">${hb.map(card).join("")}</div></div>`);
   if(pc.length)parts.push(`<div class="psec pk"><h3>🔥 Picadas de temporada</h3><p class="pks">¡Todos los días en Masé! Para compartir o darte gusto.</p><div class="pkg">${pc.map(card).join("")}</div></div>`);
   if(np)parts.push(`<div class="psec pnext"><p>📅 <b>Este ${np.day} ${np.date} de diciembre:</b> ${esc(ptitle(np))} por $${fmt(pprice(np))}.</p></div>`);
