@@ -298,7 +298,7 @@ details.r[open] summary .plus{transform:rotate(45deg)}
   <div class="wrap">
     <div class="kicker">Solo en diciembre</div>
     <h2>Promociones</h2>
-    <p class="lead">Miércoles 2x1 en Hamburguesa Masé. Jueves 2 Sándwich Crunch por $30.000. Miércoles y jueves 2x1 en Papas Masé Crunch en el restaurante.</p>
+    <p class="lead">Miércoles 2x1 en Hamburguesa Masé. Jueves 2 Sándwich Crunch por $30.000.</p>
     <div class="promo-grid" id="promoGrid"></div>
   </div>
 </section>
@@ -817,7 +817,7 @@ function closePop(){pop.classList.remove("on");try{sessionStorage.setItem("mase_
   const card=(img,title,days,price,today,btn,note)=>`<article class="pcard${today?" today":""}"><img src="${img}" alt="${esc(title)}" loading="lazy" onerror="this.style.display='none'"><div class="pbody">${today?`<span class="ptag">¡Hoy!</span>`:""}<h3>${esc(title)}</h3><div class="pdays">📅 ${days}</div><div class="pprice">2 por $${fmt(price)}</div><p>${note}</p>${today?btn:`<button class="pbtn" disabled>Disponible ${days.toLowerCase()}</button>`}</div></article>`;
   document.getElementById("promoGrid").innerHTML=
     PROMOS.map(p=>card(p.img,ptitle(p),(p.day[0].toUpperCase()+p.day.slice(1))+" de diciembre",pprice(p),tp&&tp.dow===p.dow,`<div class="upbtns">${papasSel()}<button class="addpromo" data-dow="${p.dow}">+ Agregar</button></div>`,`Puedes agregarles papas (+$${fmt(PAPAS_EXTRA)} c/u). ${pemp(p)}`)).join("")
-    +card(PAPAS_IMG,"2x1 Papas Masé Crunch","Miércoles y jueves de diciembre",PAPAS.price,pt,`<div class="pinfo">📍 Solo en el restaurante</div>`,"Solo para consumir en el punto de venta (Calle 45 # 31-13). No disponible para domicilio ni para llevar.");})();
+;})();
 renderCart();
 {const ci=closedInfo();if(ci){const bar=document.createElement("div");bar.className="closedbar";bar.setAttribute("role","alert");bar.textContent="😴 "+ci.txt;document.body.prepend(bar);
   const dn=document.createElement("p");dn.className="dclosed";dn.textContent="😴 "+ci.txt;drawer.querySelector(".dhead").after(dn)}}
